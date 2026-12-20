@@ -22,7 +22,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 BlockPilot is a control plane for the BLOCKCLOCK mini (a Bitcoin-focused E-Ink display). It exposes the full BLOCKCLOCK HTTP API through a UI and adds scheduling automation.
 
-Multi-module Gradle project (Java 21, Spring Boot 4):
+Multi-module Gradle project (Java 25, Spring Boot 4):
 
 - **`blockpilot-server`** — Spring Boot backend. Will contain the BLOCKCLOCK API client, scheduling engine, and REST API. Currently stubbed out.
 - **`blockpilot-client`** _(planned)_ — Frontend UI.

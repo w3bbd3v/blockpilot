@@ -39,7 +39,7 @@ This illustrates a core BlockPilot concept: a **command** is a named, reusable s
 
 ## Requirements
 
-- Java 21
+- Java 25
 - Node.js 24 LTS (auto-downloaded by Gradle if needed)
 - A BLOCKCLOCK mini on the same LAN
 - Gradle (wrapper included — use `./gradlew`)
