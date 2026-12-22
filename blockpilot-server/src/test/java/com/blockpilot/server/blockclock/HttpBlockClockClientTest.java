@@ -34,4 +34,17 @@ class HttpBlockClockClientTest {
 
         server.verify();
     }
+
+    @Test
+    void showText_sendsGetRequestToShowTextEndpoint() {
+        String text = "45000";
+
+        server.expect(requestTo("http://test-device/api/show/text/" + text))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess());
+
+        client.showText(text);
+
+        server.verify();
+    }
 }

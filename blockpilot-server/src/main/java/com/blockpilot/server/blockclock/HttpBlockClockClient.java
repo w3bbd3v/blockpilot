@@ -19,4 +19,12 @@ public class HttpBlockClockClient implements BlockClockClient {
             .retrieve()
             .toBodilessEntity();
     }
+
+    @Override
+    public void showText(String text) {
+        restClient.get()
+            .uri("/api/show/text/{text}", text)
+            .retrieve()
+            .toBodilessEntity();
+    }
 }

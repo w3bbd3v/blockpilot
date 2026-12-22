@@ -5,7 +5,7 @@ import * as displayApi from './api/displayApi'
 
 vi.mock('./api/displayApi')
 
-describe('App', () => {
+describe('Display Color', () => {
   beforeEach(() => {
     vi.mocked(displayApi.setColor).mockResolvedValue(undefined)
   })
@@ -32,7 +32,7 @@ describe('App', () => {
     await wrapper.find('.presets button').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('.status').text()).toBe('Sent #FF0000')
+    expect(wrapper.find('.color-section .status').text()).toBe('Sent #FF0000')
   })
 
   it('shows an error message when setColor throws', async () => {
@@ -42,6 +42,41 @@ describe('App', () => {
     await wrapper.find('.presets button').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('.status').text()).toBe('Network error')
+    expect(wrapper.find('.color-section .status').text()).toBe('Network error')
+  })
+})
+
+describe('Display Text', () => {
+  beforeEach(() => {
+    vi.mocked(displayApi.showText).mockResolvedValue(undefined)
+  })
+
+  it('calls showText with the entered text when the form is submitted', async () => {
+    const wrapper = mount(App)
+    await wrapper.find('.text-form input').setValue('HODL')
+    await wrapper.find('.text-form').trigger('submit')
+    await flushPromises()
+
+    expect(displayApi.showText).toHaveBeenCalledWith('HODL')
+  })
+
+  it('shows a status message after a successful send', async () => {
+    const wrapper = mount(App)
+    await wrapper.find('.text-form input').setValue('HODL')
+    await wrapper.find('.text-form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('.text-section .status').text()).toBe('Showing "HODL"')
+  })
+
+  it('shows an error message when showText throws', async () => {
+    vi.mocked(displayApi.showText).mockRejectedValue(new Error('Failed to show text: 400'))
+
+    const wrapper = mount(App)
+    await wrapper.find('.text-form input').setValue('HODL')
+    await wrapper.find('.text-form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('.text-section .status').text()).toBe('Failed to show text: 400')
   })
 })
