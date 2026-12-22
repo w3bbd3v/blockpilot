@@ -4,7 +4,7 @@ plugins {
 }
 
 node {
-    version = '24.24.0'
+    version = '26.15.1'
     download = true
 }
 
