@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { setColor } from './api/displayApi'
+import { setColor, showText } from './api/displayApi'
 
 const pickedColor = ref('#ff0000')
-const status = ref('')
+const colorStatus = ref('')
 
 const presets = [
   { label: 'Red',   hex: 'FF0000' },
@@ -14,17 +14,30 @@ const presets = [
 ]
 
 async function send(hex: string) {
-  status.value = ''
+  colorStatus.value = ''
   try {
     await setColor(hex)
-    status.value = `Sent #${hex}`
+    colorStatus.value = `Sent #${hex}`
   } catch (e) {
-    status.value = e instanceof Error ? e.message : 'Error'
+    colorStatus.value = e instanceof Error ? e.message : 'Error'
   }
 }
 
 async function sendPicked() {
   await send(pickedColor.value.replace('#', ''))
+}
+
+const text = ref('')
+const textStatus = ref('')
+
+async function sendText() {
+  textStatus.value = ''
+  try {
+    await showText(text.value)
+    textStatus.value = `Showing "${text.value}"`
+  } catch (e) {
+    textStatus.value = e instanceof Error ? e.message : 'Error'
+  }
 }
 </script>
 
@@ -32,7 +45,7 @@ async function sendPicked() {
   <main>
     <h1>BlockPilot</h1>
 
-    <section>
+    <section class="color-section">
       <h2>Display Color</h2>
 
       <div class="presets">
@@ -46,7 +59,18 @@ async function sendPicked() {
         <button @click="sendPicked">Set</button>
       </div>
 
-      <p v-if="status" class="status">{{ status }}</p>
+      <p v-if="colorStatus" class="status">{{ colorStatus }}</p>
+    </section>
+
+    <section class="text-section">
+      <h2>Display Text</h2>
+
+      <form class="text-form" @submit.prevent="sendText">
+        <input v-model="text" placeholder="Text (7 characters fit)" required />
+        <button type="submit">Show</button>
+      </form>
+
+      <p v-if="textStatus" class="status">{{ textStatus }}</p>
     </section>
   </main>
 </template>
@@ -68,7 +92,8 @@ h1 { margin-bottom: 0.25rem; }
   margin-bottom: 1rem;
 }
 
-.custom {
+.custom,
+.text-form {
   display: flex;
   gap: 0.5rem;
   align-items: center;

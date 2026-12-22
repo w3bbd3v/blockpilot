@@ -3,9 +3,14 @@ package com.blockpilot.server.display;
 import com.blockpilot.server.blockclock.BlockClockClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class DisplayControllerTest {
 
@@ -23,5 +28,29 @@ class DisplayControllerTest {
         controller.setColor(new ColorRequest("FF0000"));
 
         verify(blockClockClient).setColor("FF0000");
+    }
+
+    @Test
+    void showText_delegatesToClientWithText() {
+        controller.showText(new TextRequest("HODL"));
+
+        verify(blockClockClient).showText("HODL");
+    }
+
+    @Test
+    void showText_rejectsBlankText() {
+        assertThatThrownBy(() -> controller.showText(new TextRequest("  ")))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        verifyNoInteractions(blockClockClient);
+    }
+
+    @Test
+    void showText_rejectsMissingText() {
+        assertThatThrownBy(() -> controller.showText(new TextRequest(null)))
+            .isInstanceOf(ResponseStatusException.class);
+
+        verifyNoInteractions(blockClockClient);
     }
 }
