@@ -80,9 +80,3 @@ Run server unit tests:
 ```bash
 ./gradlew :blockpilot-server:test
 ```
-
-Run integration tests against the real device (requires device to be reachable):
-
-```bash
-./gradlew :blockpilot-server:integrationTest
-```
