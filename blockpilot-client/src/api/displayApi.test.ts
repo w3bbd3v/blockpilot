@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { setColor, showText } from './displayApi'
+import { setColor, showText, BlockClockBusyError, busyMessage } from './displayApi'
+
+function jsonResponse(body: unknown, status: number) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+}
 
 describe('setColor', () => {
   beforeEach(() => {
@@ -22,6 +26,16 @@ describe('setColor', () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
 
     await expect(setColor('FF0000')).rejects.toThrow('Failed to set color: 500')
+  })
+
+  it('throws BlockClockBusyError when the BlockClock is rate limiting', async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({ message: 'busy', retryAfterSeconds: 51 }, 429))
+
+    const error = await setColor('FF0000').catch((e) => e)
+
+    expect(error).toBeInstanceOf(BlockClockBusyError)
+    expect(error.retryAfterSeconds).toBe(51)
+    expect(error.message).toBe('The BlockClock is busy. Try again in 51 seconds.')
   })
 })
 
@@ -46,5 +60,29 @@ describe('showText', () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 400 }))
 
     await expect(showText('HODL')).rejects.toThrow('Failed to show text: 400')
+  })
+
+  it('keeps a real server error distinct from rate limiting', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
+
+    const error = await showText('HODL').catch((e) => e)
+
+    expect(error).not.toBeInstanceOf(BlockClockBusyError)
+    expect(error.message).toBe('Failed to show text: 500')
+  })
+
+  it('reports an unknown wait when the response has none', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 429 }))
+
+    const error = await showText('HODL').catch((e) => e)
+
+    expect(error.retryAfterSeconds).toBeNull()
+    expect(error.message).toBe('The BlockClock is busy. Try again in a moment.')
+  })
+})
+
+describe('busyMessage', () => {
+  it('uses the singular for one second', () => {
+    expect(busyMessage(1)).toBe('The BlockClock is busy. Try again in 1 second.')
   })
 })
