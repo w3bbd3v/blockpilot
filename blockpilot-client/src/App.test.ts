@@ -1,9 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import App from './App.vue'
 import * as displayApi from './api/displayApi'
 
-vi.mock('./api/displayApi')
+vi.mock('./api/displayApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./api/displayApi')>()
+  return { ...actual, setColor: vi.fn(), showText: vi.fn() }
+})
 
 describe('Display Color', () => {
   beforeEach(() => {
@@ -78,5 +82,62 @@ describe('Display Text', () => {
     await flushPromises()
 
     expect(wrapper.find('.text-section .status').text()).toBe('Failed to show text: 400')
+  })
+})
+
+describe('BlockClock rate limiting', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    vi.mocked(displayApi.setColor).mockResolvedValue(undefined)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  async function submitText(wrapper: ReturnType<typeof mount>) {
+    await wrapper.find('.text-form input').setValue('HODL')
+    await wrapper.find('.text-form').trigger('submit')
+    await flushPromises()
+  }
+
+  it('counts down the wait and disables sending until the BlockClock is ready', async () => {
+    vi.mocked(displayApi.showText).mockRejectedValue(new displayApi.BlockClockBusyError(3))
+
+    const wrapper = mount(App)
+    await submitText(wrapper)
+
+    expect(wrapper.find('.text-section .status').text()).toBe('The BlockClock is busy. Try again in 3 seconds.')
+    expect(wrapper.find('.text-form button').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.presets button').attributes('disabled')).toBeDefined()
+
+    vi.advanceTimersByTime(2000)
+    await nextTick()
+    expect(wrapper.find('.text-section .status').text()).toBe('The BlockClock is busy. Try again in 1 second.')
+
+    vi.advanceTimersByTime(1000)
+    await nextTick()
+    expect(wrapper.find('.text-section .status').text()).toBe('The BlockClock is ready. Try again.')
+    expect(wrapper.find('.text-form button').attributes('disabled')).toBeUndefined()
+  })
+
+  it('shows the busy message without a countdown when the wait is unknown', async () => {
+    vi.mocked(displayApi.showText).mockRejectedValue(new displayApi.BlockClockBusyError(null))
+
+    const wrapper = mount(App)
+    await submitText(wrapper)
+
+    expect(wrapper.find('.text-section .status').text()).toBe('The BlockClock is busy. Try again in a moment.')
+    expect(wrapper.find('.text-form button').attributes('disabled')).toBeUndefined()
+  })
+
+  it('shows a real server error as a failure, not as busy', async () => {
+    vi.mocked(displayApi.showText).mockRejectedValue(new Error('Failed to show text: 500'))
+
+    const wrapper = mount(App)
+    await submitText(wrapper)
+
+    expect(wrapper.find('.text-section .status').text()).toBe('Failed to show text: 500')
+    expect(wrapper.find('.text-form button').attributes('disabled')).toBeUndefined()
   })
 })

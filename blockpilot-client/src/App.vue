@@ -1,6 +1,41 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { setColor, showText } from './api/displayApi'
+import { ref, computed, onBeforeUnmount, type Ref } from 'vue'
+import { setColor, showText, BlockClockBusyError, busyMessage } from './api/displayApi'
+
+const busyRemaining = ref(0)
+const busy = computed(() => busyRemaining.value > 0)
+let busyTimer: ReturnType<typeof setInterval> | undefined
+
+function stopBusyCountdown() {
+  clearInterval(busyTimer)
+  busyTimer = undefined
+  busyRemaining.value = 0
+}
+
+function startBusyCountdown(seconds: number, status: Ref<string>) {
+  stopBusyCountdown()
+  busyRemaining.value = seconds
+  status.value = busyMessage(seconds)
+  busyTimer = setInterval(() => {
+    busyRemaining.value -= 1
+    if (busyRemaining.value > 0) {
+      status.value = busyMessage(busyRemaining.value)
+    } else {
+      stopBusyCountdown()
+      status.value = 'The BlockClock is ready. Try again.'
+    }
+  }, 1000)
+}
+
+function showError(e: unknown, status: Ref<string>) {
+  if (e instanceof BlockClockBusyError && e.retryAfterSeconds !== null) {
+    startBusyCountdown(e.retryAfterSeconds, status)
+  } else {
+    status.value = e instanceof Error ? e.message : 'Error'
+  }
+}
+
+onBeforeUnmount(stopBusyCountdown)
 
 const pickedColor = ref('#ff0000')
 const colorStatus = ref('')
@@ -19,7 +54,7 @@ async function send(hex: string) {
     await setColor(hex)
     colorStatus.value = `Sent #${hex}`
   } catch (e) {
-    colorStatus.value = e instanceof Error ? e.message : 'Error'
+    showError(e, colorStatus)
   }
 }
 
@@ -36,7 +71,7 @@ async function sendText() {
     await showText(text.value)
     textStatus.value = `Showing "${text.value}"`
   } catch (e) {
-    textStatus.value = e instanceof Error ? e.message : 'Error'
+    showError(e, textStatus)
   }
 }
 </script>
@@ -49,17 +84,17 @@ async function sendText() {
       <h2>Display Color</h2>
 
       <div class="presets">
-        <button v-for="p in presets" :key="p.hex" @click="send(p.hex)">
+        <button v-for="p in presets" :key="p.hex" :disabled="busy" @click="send(p.hex)">
           {{ p.label }}
         </button>
       </div>
 
       <div class="custom">
         <input type="color" v-model="pickedColor" />
-        <button @click="sendPicked">Set</button>
+        <button :disabled="busy" @click="sendPicked">Set</button>
       </div>
 
-      <p v-if="colorStatus" class="status">{{ colorStatus }}</p>
+      <p v-if="colorStatus" class="status" role="status">{{ colorStatus }}</p>
     </section>
 
     <section class="text-section">
@@ -67,10 +102,10 @@ async function sendText() {
 
       <form class="text-form" @submit.prevent="sendText">
         <input v-model="text" placeholder="Text (7 characters fit)" required />
-        <button type="submit">Show</button>
+        <button type="submit" :disabled="busy">Show</button>
       </form>
 
-      <p v-if="textStatus" class="status">{{ textStatus }}</p>
+      <p v-if="textStatus" class="status" role="status">{{ textStatus }}</p>
     </section>
   </main>
 </template>

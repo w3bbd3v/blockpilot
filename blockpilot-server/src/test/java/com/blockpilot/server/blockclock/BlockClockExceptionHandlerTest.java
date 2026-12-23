@@ -1,0 +1,33 @@
+package com.blockpilot.server.blockclock;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import java.time.Duration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class BlockClockExceptionHandlerTest {
+
+    private final BlockClockExceptionHandler handler = new BlockClockExceptionHandler();
+
+    @Test
+    void handleBusy_returnsTooManyRequestsWithWait() {
+        ResponseEntity<BlockClockBusyResponse> response =
+            handler.handleBusy(new BlockClockBusyException(Duration.ofSeconds(54)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(response.getBody())
+            .isEqualTo(new BlockClockBusyResponse("The BlockClock is busy. Try again in 54 seconds.", 54L));
+    }
+
+    @Test
+    void handleBusy_withoutKnownWait_returnsGenericBusyMessage() {
+        ResponseEntity<BlockClockBusyResponse> response = handler.handleBusy(new BlockClockBusyException(null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(response.getBody())
+            .isEqualTo(new BlockClockBusyResponse("The BlockClock is busy. Try again in a moment.", null));
+    }
+}
