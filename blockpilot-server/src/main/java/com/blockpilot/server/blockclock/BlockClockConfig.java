@@ -28,6 +28,7 @@ class BlockClockConfig {
             );
             var httpClient = HttpClients.custom()
                 .setDefaultCredentialsProvider(credentials)
+                .disableAutomaticRetries()
                 .build();
             builder.requestFactory(new HttpComponentsClientHttpRequestFactory(httpClient));
         }
