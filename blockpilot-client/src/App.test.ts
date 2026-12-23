@@ -101,7 +101,7 @@ describe('BlockClock rate limiting', () => {
     await flushPromises()
   }
 
-  it('counts down the wait and disables sending until the BlockClock is ready', async () => {
+  it('counts down the wait and disables showing text until the BlockClock is ready', async () => {
     vi.mocked(displayApi.showText).mockRejectedValue(new displayApi.BlockClockBusyError(3))
 
     const wrapper = mount(App)
@@ -109,7 +109,6 @@ describe('BlockClock rate limiting', () => {
 
     expect(wrapper.find('.text-section .status').text()).toBe('The BlockClock is busy. Try again in 3 seconds.')
     expect(wrapper.find('.text-form button').attributes('disabled')).toBeDefined()
-    expect(wrapper.find('.presets button').attributes('disabled')).toBeDefined()
 
     vi.advanceTimersByTime(2000)
     await nextTick()
@@ -118,6 +117,35 @@ describe('BlockClock rate limiting', () => {
     vi.advanceTimersByTime(1000)
     await nextTick()
     expect(wrapper.find('.text-section .status').text()).toBe('The BlockClock is ready. Try again.')
+    expect(wrapper.find('.text-form button').attributes('disabled')).toBeUndefined()
+  })
+
+  it('keeps color controls usable while text is rate limited', async () => {
+    vi.mocked(displayApi.showText).mockRejectedValue(new displayApi.BlockClockBusyError(3))
+
+    const wrapper = mount(App)
+    await submitText(wrapper)
+
+    expect(wrapper.find('.presets button').attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('.custom button').attributes('disabled')).toBeUndefined()
+
+    await wrapper.find('.presets button').trigger('click')
+    await flushPromises()
+
+    expect(displayApi.setColor).toHaveBeenCalledWith('FF0000')
+    expect(wrapper.find('.color-section .status').text()).toBe('Sent #FF0000')
+    expect(wrapper.find('.text-section .status').text()).toBe('The BlockClock is busy. Try again in 3 seconds.')
+  })
+
+  it('disables only color controls when setting a color is rate limited', async () => {
+    vi.mocked(displayApi.setColor).mockRejectedValue(new displayApi.BlockClockBusyError(5))
+
+    const wrapper = mount(App)
+    await wrapper.find('.presets button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.color-section .status').text()).toBe('The BlockClock is busy. Try again in 5 seconds.')
+    expect(wrapper.find('.presets button').attributes('disabled')).toBeDefined()
     expect(wrapper.find('.text-form button').attributes('disabled')).toBeUndefined()
   })
 
