@@ -3,7 +3,7 @@ package com.blockpilot.server.blockclock;
 import java.time.Duration;
 import java.util.Optional;
 
-public class BlockClockBusyException extends RuntimeException {
+public class BlockClockBusyException extends BlockClockException {
 
     private final Duration retryAfter;
 
