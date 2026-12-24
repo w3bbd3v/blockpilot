@@ -47,6 +47,22 @@ class DisplayControllerTest {
     }
 
     @Test
+    void showText_allowsSpaces() {
+        controller.showText(new TextRequest("A pear"));
+
+        verify(blockClockClient).showText("A pear");
+    }
+
+    @Test
+    void showText_rejectsCharactersTheBlockClockCannotReceive() {
+        assertThatThrownBy(() -> controller.showText(new TextRequest("A/B")))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        verifyNoInteractions(blockClockClient);
+    }
+
+    @Test
     void showText_rejectsMissingText() {
         assertThatThrownBy(() -> controller.showText(new TextRequest(null)))
             .isInstanceOf(ResponseStatusException.class);

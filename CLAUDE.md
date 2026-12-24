@@ -45,3 +45,13 @@ Follow Clean Code practices. Only comment complex code — no obvious or redunda
 
 Use BlockClock's API documentation, found at: https://blockclockmini.com/api.
 Use BlockCLock's product page for more information, found at: https://blockclockmini.com.
+
+### BlockClock device behaviour
+
+Verified against a BLOCKCLOCK mini on firmware 1.2.3; not all of this is in the API docs.
+
+- **Auth:** HTTP Digest with an empty username and the device password (`curl --digest -u :PASSWORD`).
+- **Rate limit:** display updates (`/api/show/*`, `/api/pick/*`) are limited to one per minute; `/api/lights` is not. Over the limit the device returns 429 with the wait only in the body (`{"error": "Please wait 53.4 seconds"}`) — there is no `Retry-After` header.
+- **Paths are shown literally:** the device decodes nothing, so `%20` or `+` appear as characters. Text must be sent unencoded, with raw spaces in the request path (see `HttpBlockClockClient` and `BlockClockText`).
+- **Picking tags:** a failed `/api/pick/<tag>` (404) still counts against the rate limit and leaves `-------` on the display until another tag is picked. Only pick tags listed by `/api/status`.
+- **No uploaded values:** `/api/set` and `/api/set/raw` return 404.

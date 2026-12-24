@@ -1,6 +1,7 @@
 package com.blockpilot.server.display;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
+import com.blockpilot.server.blockclock.BlockClockText;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,6 +31,9 @@ public class DisplayController {
     public void showText(@RequestBody TextRequest request) {
         if (request.text() == null || request.text().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Text must not be blank");
+        }
+        if (!BlockClockText.isSupported(request.text())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, BlockClockText.UNSUPPORTED_MESSAGE);
         }
         blockClockClient.showText(request.text());
     }
