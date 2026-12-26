@@ -7,6 +7,8 @@ import org.apache.hc.core5.http.HttpStatus;
 import org.apache.hc.core5.http.ParseException;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.apache.hc.core5.http.message.BasicClassicHttpRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +26,9 @@ import java.util.regex.Pattern;
 @Component
 public class HttpBlockClockClient implements BlockClockClient {
 
+    private static final Logger log = LoggerFactory.getLogger(HttpBlockClockClient.class);
+    // The pair label is drawn over the first character of the text, so it gets a throwaway one.
+    private static final String PAIR_PLACEHOLDER = "_";
     private static final Pattern WAIT_SECONDS = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*seconds?", Pattern.CASE_INSENSITIVE);
 
     private final CloseableHttpClient httpClient;
@@ -41,8 +46,9 @@ public class HttpBlockClockClient implements BlockClockClient {
     }
 
     @Override
-    public void showText(String text) {
-        get("/api/show/text/" + requireSupported(text));
+    public void showText(String text, Decoration decoration) {
+        String shown = decoration.hasPair() ? PAIR_PLACEHOLDER + requireSupported(text) : requireSupported(text);
+        get("/api/show/text/" + shown + decoration.queryString());
     }
 
     private void get(String path) {
@@ -51,7 +57,9 @@ public class HttpBlockClockClient implements BlockClockClient {
         }
         try {
             httpClient.execute(device, new BasicClassicHttpRequest("GET", device, path), response -> {
-                checkStatus(response, path);
+                String body = body(response);
+                log.debug("GET \"{}\" -> {} {}", path, response.getCode(), body);
+                checkStatus(response.getCode(), body, path);
                 return null;
             });
         } catch (IOException e) {
@@ -59,13 +67,12 @@ public class HttpBlockClockClient implements BlockClockClient {
         }
     }
 
-    private static void checkStatus(ClassicHttpResponse response, String path) throws IOException {
-        int status = response.getCode();
+    private static void checkStatus(int status, String body, String path) {
         if (status == HttpStatus.SC_TOO_MANY_REQUESTS) {
-            throw new BlockClockBusyException(retryAfter(body(response)));
+            throw new BlockClockBusyException(retryAfter(body));
         }
         if (status >= HttpStatus.SC_REDIRECTION) {
-            throw new BlockClockException("BlockClock responded " + status + " to " + path + ": " + body(response));
+            throw new BlockClockException("BlockClock responded " + status + " to " + path + ": " + body);
         }
     }
 

@@ -25,7 +25,8 @@ public class DataSourceController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public DataSource create(@RequestBody CreateDataSourceRequest request) {
-        return service.create(request.name(), request.url(), request.fieldPath());
+        return service.create(request.name(), request.url(), request.fieldPath(),
+            request.topLabel(), request.bottomLabel(), request.currency(), request.showCents());
     }
 
     @GetMapping

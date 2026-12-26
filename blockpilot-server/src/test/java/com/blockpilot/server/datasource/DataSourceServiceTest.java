@@ -2,6 +2,7 @@ package com.blockpilot.server.datasource;
 
 import com.blockpilot.server.blockclock.BlockClockBusyException;
 import com.blockpilot.server.blockclock.BlockClockClient;
+import com.blockpilot.server.blockclock.Decoration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -34,6 +35,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 class DataSourceServiceTest {
 
     private static final String REMOTE_URL = "https://api.example.com/price";
+    private static final UUID SOURCE_ID = UUID.randomUUID();
 
     private DataSourceRepository repository;
     private BlockClockClient blockClockClient;
@@ -54,7 +56,7 @@ class DataSourceServiceTest {
         var saved = new DataSource(UUID.randomUUID(), "ANT", "https://api.example.com", "price");
         when(repository.save(any())).thenReturn(saved);
 
-        DataSource result = service.create("ANT", "https://api.example.com", "price");
+        DataSource result = service.create("ANT", "https://api.example.com", "price", null, null, null, false);
 
         assertThat(result).isEqualTo(saved);
         verify(repository).save(any(DataSource.class));
@@ -62,22 +64,22 @@ class DataSourceServiceTest {
 
     @Test
     void create_rejectsBlankName() {
-        assertStatus(() -> service.create(" ", "https://api.example.com", "price"), HttpStatus.BAD_REQUEST);
+        assertStatus(() -> service.create(" ", "https://api.example.com", "price", null, null, null, false), HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void create_rejectsBlankFieldPath() {
-        assertStatus(() -> service.create("ANT", "https://api.example.com", ""), HttpStatus.BAD_REQUEST);
+        assertStatus(() -> service.create("ANT", "https://api.example.com", "", null, null, null, false), HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void create_rejectsNonHttpUrl() {
-        assertStatus(() -> service.create("ANT", "file:///etc/passwd", "price"), HttpStatus.BAD_REQUEST);
+        assertStatus(() -> service.create("ANT", "file:///etc/passwd", "price", null, null, null, false), HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void create_rejectsRelativeUrl() {
-        assertStatus(() -> service.create("ANT", "/price", "price"), HttpStatus.BAD_REQUEST);
+        assertStatus(() -> service.create("ANT", "/price", "price", null, null, null, false), HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -89,13 +91,13 @@ class DataSourceServiceTest {
     }
 
     @Test
-    void fetchAndDisplay_fetchesRemoteUrlExtractsFieldAndShowsText() {
+    void fetchAndDisplay_fetchesRemoteUrlExtractsFieldAndShowsNumber() {
         UUID id = givenDataSource("bitcoin.usd");
         respondWith("{\"bitcoin\":{\"usd\":\"45000\"}}");
 
         service.fetchAndDisplay(id);
 
-        verify(blockClockClient).showText("45000");
+        verify(blockClockClient).showText("45000", Decoration.NONE);
         mockServer.verify();
     }
 
@@ -106,7 +108,95 @@ class DataSourceServiceTest {
 
         service.fetchAndDisplay(id);
 
-        verify(blockClockClient).showText("97123.46");
+        verify(blockClockClient).showText("97123.46", Decoration.NONE);
+    }
+
+    @Test
+    void fetchAndDisplay_withLabels_roundsToTheRemainingCells() {
+        givenSource(new DataSource(SOURCE_ID, "Ant", REMOTE_URL, "c", "ANT", "USD", null, false));
+        respondWith("{\"c\": 97123.456789}");
+
+        service.fetchAndDisplay(SOURCE_ID);
+
+        verify(blockClockClient).showText("97123.5", new Decoration("ANT", "USD"));
+    }
+
+    @Test
+    void fetchAndDisplay_withCents_keepsTwoDecimals() {
+        givenSource(new DataSource(SOURCE_ID, "Ant", REMOTE_URL, "c", "ANT", "USD", null, true));
+        respondWith("{\"c\": 157.1}");
+
+        service.fetchAndDisplay(SOURCE_ID);
+
+        verify(blockClockClient).showText("157.10", new Decoration("ANT", "USD"));
+    }
+
+    @Test
+    void fetchAndDisplay_withoutCents_dropsTrailingZeros() {
+        givenSource(new DataSource(SOURCE_ID, "Ant", REMOTE_URL, "c", "ANT", "USD", null, false));
+        respondWith("{\"c\": 157.10}");
+
+        service.fetchAndDisplay(SOURCE_ID);
+
+        verify(blockClockClient).showText("157.1", new Decoration("ANT", "USD"));
+    }
+
+    @Test
+    void fetchAndDisplay_withCurrency_writesItBeforeThePrice() {
+        givenSource(new DataSource(SOURCE_ID, "Ant", REMOTE_URL, "c", "ANT", "USD", "$", true));
+        respondWith("{\"c\": 157.05}");
+
+        service.fetchAndDisplay(SOURCE_ID);
+
+        verify(blockClockClient).showText("$157.05", new Decoration("ANT", "USD"));
+    }
+
+    @Test
+    void fetchAndDisplay_withCurrency_leavesOneFewerCellForDigits() {
+        givenSource(new DataSource(SOURCE_ID, "Ant", REMOTE_URL, "c", "ANT", "USD", "$", true));
+        respondWith("{\"c\": 97123.456789}");
+
+        service.fetchAndDisplay(SOURCE_ID);
+
+        verify(blockClockClient).showText("$97123", new Decoration("ANT", "USD"));
+    }
+
+    @Test
+    void fetchAndDisplay_withCurrency_putsTheSignFirst() {
+        givenSource(new DataSource(SOURCE_ID, "Ant", REMOTE_URL, "d", "ANT", "CHG", "$", true));
+        respondWith("{\"d\": -3.1}");
+
+        service.fetchAndDisplay(SOURCE_ID);
+
+        verify(blockClockClient).showText("-$3.10", new Decoration("ANT", "CHG"));
+    }
+
+    @Test
+    void create_rejectsCurrencyThatIsNotOneCharacter() {
+        assertStatus(() -> service.create("Apple", "https://api.example.com", "c", "AAPL", null, "USD", false),
+            HttpStatus.BAD_REQUEST);
+        assertStatus(() -> service.create("Apple", "https://api.example.com", "c", "AAPL", null, "/", false),
+            HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void create_storesNormalizedLabels() {
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        DataSource result = service.create("Apple", "https://finnhub.io/api/v1/quote?symbol=AAPL", "c", "aapl", "usd", " $ ", true);
+
+        assertThat(result.topLabel()).isEqualTo("AAPL");
+        assertThat(result.bottomLabel()).isEqualTo("USD");
+        assertThat(result.currency()).isEqualTo("$");
+        assertThat(result.showCents()).isTrue();
+    }
+
+    @Test
+    void create_rejectsLabelsTheBlockClockCannotDraw() {
+        assertStatus(() -> service.create("Apple", "https://api.example.com", "c", "STOCK", null, null, false),
+            HttpStatus.BAD_REQUEST);
+        assertStatus(() -> service.create("Apple", "https://api.example.com", "c", null, "SHR", null, false),
+            HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -168,16 +258,20 @@ class DataSourceServiceTest {
 
         service.fetchAndDisplay(id);
 
-        verify(blockClockClient).showText("A pear");
+        verify(blockClockClient).showText("A pear", Decoration.NONE);
     }
 
     @Test
     void fetchAndDisplay_letsBlockClockRateLimitThrough() {
         UUID id = givenDataSource("bitcoin.usd");
         respondWith("{\"bitcoin\":{\"usd\":45000}}");
-        doThrow(new BlockClockBusyException(Duration.ofSeconds(54))).when(blockClockClient).showText("45000");
+        doThrow(new BlockClockBusyException(Duration.ofSeconds(54))).when(blockClockClient).showText("45000", Decoration.NONE);
 
         assertThatThrownBy(() -> service.fetchAndDisplay(id)).isInstanceOf(BlockClockBusyException.class);
+    }
+
+    private void givenSource(DataSource dataSource) {
+        when(repository.findById(dataSource.id())).thenReturn(Optional.of(dataSource));
     }
 
     private UUID givenDataSource(String fieldPath) {
