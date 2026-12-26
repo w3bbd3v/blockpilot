@@ -2,32 +2,33 @@ package com.blockpilot.server.datasource;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Optional;
 
 /**
- * The BlockClock trims text that exceeds its seven digit positions from the left,
- * so numbers are rounded to fit. Dots combine with the preceding digit and take no position.
+ * The BlockClock cannot fit more digits than it has free positions, so numbers are rounded
+ * to fit. Dots combine with the preceding digit and take no position. Trailing zeros are
+ * dropped, except that {@code minDecimals} are kept when all of them fit (e.g. cents in a price).
  */
 final class DisplayValueFormatter {
-
-    private static final int DIGIT_POSITIONS = 7;
 
     private DisplayValueFormatter() {
     }
 
-    static String format(String raw) {
+    static Optional<String> fitNumber(String raw, int positions, int minDecimals) {
         try {
-            return fitToDisplay(new BigDecimal(raw.trim()));
+            return Optional.of(fitToDisplay(new BigDecimal(raw.trim()), positions, minDecimals));
         } catch (NumberFormatException e) {
-            return raw;
+            return Optional.empty();
         }
     }
 
-    private static String fitToDisplay(BigDecimal value) {
+    private static String fitToDisplay(BigDecimal value, int positions, int minDecimals) {
         int signPositions = value.signum() < 0 ? 1 : 0;
         int integerDigits = value.abs().setScale(0, RoundingMode.DOWN).toPlainString().length();
-        int decimals = Math.max(0, DIGIT_POSITIONS - signPositions - integerDigits);
+        int decimals = Math.max(0, positions - signPositions - integerDigits);
 
         BigDecimal rounded = value.setScale(decimals, RoundingMode.HALF_UP).stripTrailingZeros();
-        return rounded.scale() < 0 ? rounded.setScale(0).toPlainString() : rounded.toPlainString();
+        int scale = Math.max(0, decimals >= minDecimals ? Math.max(rounded.scale(), minDecimals) : rounded.scale());
+        return rounded.setScale(scale).toPlainString();
     }
 }

@@ -1,11 +1,20 @@
 import { getJson, postJson, ensureOk } from './http'
 
-export interface DataSource {
+export interface DataSourceLabels {
+  topLabel?: string | null
+  bottomLabel?: string | null
+  currency?: string | null
+}
+
+export interface DataSource extends DataSourceLabels {
   id: string
   name: string
   url: string
   fieldPath: string
+  showCents?: boolean
 }
+
+export type NewDataSource = Omit<DataSource, 'id'>
 
 export async function listDataSources(): Promise<DataSource[]> {
   const response = await getJson('/api/data-sources')
@@ -13,12 +22,17 @@ export async function listDataSources(): Promise<DataSource[]> {
   return response.json()
 }
 
-export async function createDataSource(name: string, url: string, fieldPath: string): Promise<DataSource> {
-  const response = await postJson('/api/data-sources', { name, url, fieldPath })
+export async function createDataSource(source: NewDataSource): Promise<DataSource> {
+  const response = await postJson('/api/data-sources', source)
   await ensureOk(response, 'Failed to create data source')
   return response.json()
 }
 
 export async function displayDataSource(id: string): Promise<void> {
   await ensureOk(await postJson(`/api/data-sources/${id}/display`), 'Failed to display data source')
+}
+
+export function describeLabels({ topLabel, bottomLabel, currency }: DataSourceLabels): string {
+  const pair = [topLabel, bottomLabel].filter(Boolean).join('/')
+  return [pair, currency].filter(Boolean).join(' ')
 }

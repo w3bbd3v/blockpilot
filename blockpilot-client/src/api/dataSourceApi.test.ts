@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { listDataSources, createDataSource, displayDataSource } from './dataSourceApi'
+import { listDataSources, createDataSource, displayDataSource, describeLabels } from './dataSourceApi'
 import { BlockClockBusyError, ServerUnreachableError } from './http'
 
-const source = { id: '1', name: 'ANT Share Price', url: 'https://example.com', fieldPath: 'ANT.usd' }
+const source = { id: '1', name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd' }
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -23,11 +23,16 @@ describe('dataSourceApi', () => {
   it('POSTs a new data source and returns it', async () => {
     vi.mocked(fetch).mockResolvedValue(jsonResponse(source, 201))
 
-    await expect(createDataSource('ANT Share Price', 'https://example.com', 'ANT.usd')).resolves.toEqual(source)
+    const newSource = {
+      name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd',
+      topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', showCents: true,
+    }
+
+    await expect(createDataSource(newSource)).resolves.toEqual(source)
     expect(fetch).toHaveBeenCalledWith('/api/data-sources', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'ANT Share Price', url: 'https://example.com', fieldPath: 'ANT.usd' }),
+      body: JSON.stringify(newSource),
     })
   })
 
@@ -64,5 +69,23 @@ describe('dataSourceApi', () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
 
     await expect(listDataSources()).rejects.toThrow('Failed to fetch data sources: 500')
+  })
+})
+
+describe('describeLabels', () => {
+  it('summarises the pair and currency', () => {
+    expect(describeLabels({ topLabel: 'MOCK', bottomLabel: 'USD', currency: '$' })).toBe('MOCK/USD $')
+  })
+
+  it('summarises the pair alone', () => {
+    expect(describeLabels({ topLabel: 'MOCK', bottomLabel: 'USD' })).toBe('MOCK/USD')
+  })
+
+  it('shows a single top label', () => {
+    expect(describeLabels({ topLabel: 'MOCK', bottomLabel: null })).toBe('MOCK')
+  })
+
+  it('is empty without labels', () => {
+    expect(describeLabels({})).toBe('')
   })
 })

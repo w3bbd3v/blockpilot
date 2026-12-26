@@ -7,10 +7,13 @@ import * as dataSourceApi from './api/dataSourceApi'
 import { BlockClockBusyError, ServerUnreachableError } from './api/http'
 
 vi.mock('./api/displayApi')
-vi.mock('./api/dataSourceApi')
+vi.mock('./api/dataSourceApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./api/dataSourceApi')>()
+  return { ...actual, listDataSources: vi.fn(), createDataSource: vi.fn(), displayDataSource: vi.fn() }
+})
 
 const mockSources: dataSourceApi.DataSource[] = [
-  { id: '1', name: 'ANT Share Price', url: 'https://example.com', fieldPath: 'ANT.usd' },
+  { id: '1', name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd' },
 ]
 
 beforeEach(() => {
@@ -120,14 +123,48 @@ describe('Data Sources', () => {
   it('adds a new data source when the form is submitted', async () => {
     const wrapper = await mountApp()
 
-    await wrapper.find('.source-form input[name="name"]').setValue('ANT Share Price')
+    await wrapper.find('.source-form input[name="name"]').setValue('MOCK Share Price')
     await wrapper.find('.source-form input[name="url"]').setValue('https://example.com')
-    await wrapper.find('.source-form input[name="fieldPath"]').setValue('ANT.usd')
+    await wrapper.find('.source-form input[name="fieldPath"]').setValue('MOCK.usd')
     await wrapper.find('.source-form').trigger('submit')
     await flushPromises()
 
-    expect(dataSourceApi.createDataSource).toHaveBeenCalledWith('ANT Share Price', 'https://example.com', 'ANT.usd')
+    expect(dataSourceApi.createDataSource).toHaveBeenCalledWith({
+      name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd',
+      topLabel: null, bottomLabel: null, currency: null, showCents: false,
+    })
     expect(wrapper.find('.source-list').text()).toContain('ETH Price')
+  })
+
+  it('sends the optional clock labels with a new data source', async () => {
+    const wrapper = await mountApp()
+
+    await wrapper.find('.source-form input[name="name"]').setValue('Mock')
+    await wrapper.find('.source-form input[name="url"]').setValue('https://finnhub.io/api/v1/quote?symbol=MOCK')
+    await wrapper.find('.source-form input[name="fieldPath"]').setValue('c')
+    await wrapper.find('.source-form input[name="topLabel"]').setValue('MOCK')
+    await wrapper.find('.source-form input[name="bottomLabel"]').setValue('USD')
+    await wrapper.find('.source-form input[name="currency"]').setValue('$')
+    await wrapper.find('.source-form input[name="showCents"]').setValue(true)
+    await wrapper.find('.source-form').trigger('submit')
+    await flushPromises()
+
+    expect(dataSourceApi.createDataSource).toHaveBeenCalledWith({
+      name: 'Mock', url: 'https://finnhub.io/api/v1/quote?symbol=MOCK', fieldPath: 'c',
+      topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', showCents: true,
+    })
+    expect(wrapper.find('.source-form input[name="topLabel"]').element).toHaveProperty('value', '')
+    expect(wrapper.find('.source-form input[name="showCents"]').element).toHaveProperty('checked', false)
+  })
+
+  it('shows each source\'s clock labels in the list', async () => {
+    vi.mocked(dataSourceApi.listDataSources).mockResolvedValue([
+      { id: '3', name: 'Mock', url: 'https://example.com', fieldPath: 'c', topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', showCents: true },
+    ])
+
+    const wrapper = await mountApp()
+
+    expect(wrapper.find('.source-list .labels-summary').text()).toBe('MOCK/USD $')
   })
 
   it('calls displayDataSource with the source id when Display is clicked', async () => {
