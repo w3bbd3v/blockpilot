@@ -81,6 +81,24 @@ describe('showText', () => {
   })
 })
 
+describe('when the server is not running', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('setColor explains that the server cannot be reached', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response('', { status: 502, headers: { 'Content-Type': 'text/plain' } }))
+
+    await expect(setColor('FF0000')).rejects.toThrow("Can't reach the BlockPilot server. Make sure it's running, then try again.")
+  })
+
+  it('showText explains that the server cannot be reached', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response('', { status: 502, headers: { 'Content-Type': 'text/plain' } }))
+
+    await expect(showText('HODL')).rejects.toThrow("Can't reach the BlockPilot server. Make sure it's running, then try again.")
+  })
+})
+
 describe('busyMessage', () => {
   it('uses the singular for one second', () => {
     expect(busyMessage(1)).toBe('The BlockClock is busy. Try again in 1 second.')

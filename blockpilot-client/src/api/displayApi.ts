@@ -1,3 +1,5 @@
+import { postJson } from './http'
+
 export class BlockClockBusyError extends Error {
   readonly retryAfterSeconds: number | null
 
@@ -29,19 +31,11 @@ async function ensureOk(response: Response, failure: string): Promise<void> {
 }
 
 export async function setColor(rgbHex: string): Promise<void> {
-  const response = await fetch('/api/display/color', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ color: rgbHex }),
-  })
+  const response = await postJson('/api/display/color', { color: rgbHex })
   await ensureOk(response, 'Failed to set color')
 }
 
 export async function showText(text: string): Promise<void> {
-  const response = await fetch('/api/display/text', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }),
-  })
+  const response = await postJson('/api/display/text', { text })
   await ensureOk(response, 'Failed to show text')
 }

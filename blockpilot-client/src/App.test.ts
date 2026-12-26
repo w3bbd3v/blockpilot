@@ -169,3 +169,18 @@ describe('BlockClock rate limiting', () => {
     expect(wrapper.find('.text-form button').attributes('disabled')).toBeUndefined()
   })
 })
+
+describe('Server not running', () => {
+  it('shows an intelligible message instead of a status code', async () => {
+    const { ServerUnreachableError } = await import('./api/http')
+    vi.mocked(displayApi.setColor).mockRejectedValue(new ServerUnreachableError())
+
+    const wrapper = mount(App)
+    await wrapper.find('.presets button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.color-section .status').text())
+      .toBe("Can't reach the BlockPilot server. Make sure it's running, then try again.")
+    expect(wrapper.find('.presets button').attributes('disabled')).toBeUndefined()
+  })
+})
