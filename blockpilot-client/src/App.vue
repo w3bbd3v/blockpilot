@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { setColor, showText } from './api/displayApi'
+import { listDataSources, createDataSource, displayDataSource, type DataSource } from './api/dataSourceApi'
 import { useBusyCountdown } from './useBusyCountdown'
+
+// The BlockClock rate-limits display updates (text and data sources) together;
+// its lights are not limited by them.
+const lights = useBusyCountdown()
+const display = useBusyCountdown()
 
 const pickedColor = ref('#ff0000')
 const colorStatus = ref('')
-const { busy: colorBusy, showError: showColorError } = useBusyCountdown(colorStatus)
 
 const presets = [
   { label: 'Red',   hex: 'FF0000' },
@@ -21,7 +26,7 @@ async function send(hex: string) {
     await setColor(hex)
     colorStatus.value = `Sent #${hex}`
   } catch (e) {
-    showColorError(e)
+    lights.showError(e, colorStatus)
   }
 }
 
@@ -31,7 +36,6 @@ async function sendPicked() {
 
 const text = ref('')
 const textStatus = ref('')
-const { busy: textBusy, showError: showTextError } = useBusyCountdown(textStatus)
 
 async function sendText() {
   textStatus.value = ''
@@ -39,7 +43,44 @@ async function sendText() {
     await showText(text.value)
     textStatus.value = `Showing "${text.value}"`
   } catch (e) {
-    showTextError(e)
+    display.showError(e, textStatus)
+  }
+}
+
+const sources = ref<DataSource[]>([])
+const newName = ref('')
+const newUrl = ref('')
+const newFieldPath = ref('')
+const sourceStatus = ref('')
+
+onMounted(async () => {
+  try {
+    sources.value = await listDataSources()
+  } catch (e) {
+    sourceStatus.value = e instanceof Error ? e.message : 'Error'
+  }
+})
+
+async function addSource() {
+  sourceStatus.value = ''
+  try {
+    const source = await createDataSource(newName.value, newUrl.value, newFieldPath.value)
+    sources.value.push(source)
+    newName.value = ''
+    newUrl.value = ''
+    newFieldPath.value = ''
+  } catch (e) {
+    sourceStatus.value = e instanceof Error ? e.message : 'Error'
+  }
+}
+
+async function sendSource(id: string) {
+  sourceStatus.value = ''
+  try {
+    await displayDataSource(id)
+    sourceStatus.value = 'Displaying on BlockClock'
+  } catch (e) {
+    display.showError(e, sourceStatus)
   }
 }
 </script>
@@ -52,14 +93,14 @@ async function sendText() {
       <h2>Display Color</h2>
 
       <div class="presets">
-        <button v-for="p in presets" :key="p.hex" :disabled="colorBusy" @click="send(p.hex)">
+        <button v-for="p in presets" :key="p.hex" :disabled="lights.busy.value" @click="send(p.hex)">
           {{ p.label }}
         </button>
       </div>
 
       <div class="custom">
         <input type="color" v-model="pickedColor" />
-        <button :disabled="colorBusy" @click="sendPicked">Set</button>
+        <button :disabled="lights.busy.value" @click="sendPicked">Set</button>
       </div>
 
       <p v-if="colorStatus" class="status" role="status">{{ colorStatus }}</p>
@@ -70,10 +111,30 @@ async function sendText() {
 
       <form class="text-form" @submit.prevent="sendText">
         <input v-model="text" placeholder="Text (7 characters fit)" required />
-        <button type="submit" :disabled="textBusy">Show</button>
+        <button type="submit" :disabled="display.busy.value">Show</button>
       </form>
 
       <p v-if="textStatus" class="status" role="status">{{ textStatus }}</p>
+    </section>
+
+    <section class="sources-section">
+      <h2>Data Sources</h2>
+
+      <form class="source-form" @submit.prevent="addSource">
+        <input v-model="newName" name="name" placeholder="Name" required />
+        <input v-model="newUrl" name="url" type="url" placeholder="URL" required />
+        <input v-model="newFieldPath" name="fieldPath" placeholder="Field path" required />
+        <button type="submit">Add</button>
+      </form>
+
+      <ul v-if="sources.length" class="source-list">
+        <li v-for="s in sources" :key="s.id">
+          <span>{{ s.name }}</span>
+          <button :disabled="display.busy.value" @click="sendSource(s.id)">Display</button>
+        </li>
+      </ul>
+
+      <p v-if="sourceStatus" class="status" role="status">{{ sourceStatus }}</p>
     </section>
   </main>
 </template>
@@ -99,6 +160,27 @@ h1 { margin-bottom: 0.25rem; }
 .text-form {
   display: flex;
   gap: 0.5rem;
+  align-items: center;
+}
+
+.source-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.source-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.source-list li {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
 }
 

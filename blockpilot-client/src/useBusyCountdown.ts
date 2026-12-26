@@ -1,7 +1,11 @@
 import { ref, computed, onBeforeUnmount, type Ref } from 'vue'
-import { BlockClockBusyError, busyMessage } from './api/displayApi'
+import { BlockClockBusyError, busyMessage } from './api/http'
 
-export function useBusyCountdown(status: Ref<string>) {
+/**
+ * One countdown per BlockClock rate limit. Sections that share a limit share an
+ * instance; the countdown reports in the status line of the section that hit it.
+ */
+export function useBusyCountdown() {
   const remaining = ref(0)
   const busy = computed(() => remaining.value > 0)
   let timer: ReturnType<typeof setInterval> | undefined
@@ -12,7 +16,7 @@ export function useBusyCountdown(status: Ref<string>) {
     remaining.value = 0
   }
 
-  function start(seconds: number) {
+  function start(seconds: number, status: Ref<string>) {
     stop()
     remaining.value = seconds
     status.value = busyMessage(seconds)
@@ -27,9 +31,9 @@ export function useBusyCountdown(status: Ref<string>) {
     }, 1000)
   }
 
-  function showError(e: unknown) {
+  function showError(e: unknown, status: Ref<string>) {
     if (e instanceof BlockClockBusyError && e.retryAfterSeconds !== null) {
-      start(e.retryAfterSeconds)
+      start(e.retryAfterSeconds, status)
     } else {
       status.value = e instanceof Error ? e.message : 'Error'
     }
