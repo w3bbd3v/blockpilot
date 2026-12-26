@@ -53,10 +53,10 @@ class DataSourceServiceTest {
 
     @Test
     void create_savesDataSourceWithGeneratedId() {
-        var saved = new DataSource(UUID.randomUUID(), "ANT", "https://api.example.com", "price");
+        var saved = new DataSource(UUID.randomUUID(), "MOCK", "https://api.example.com", "price");
         when(repository.save(any())).thenReturn(saved);
 
-        DataSource result = service.create("ANT", "https://api.example.com", "price", null, null, null, false);
+        DataSource result = service.create("MOCK", "https://api.example.com", "price", null, null, null, false);
 
         assertThat(result).isEqualTo(saved);
         verify(repository).save(any(DataSource.class));
@@ -69,22 +69,22 @@ class DataSourceServiceTest {
 
     @Test
     void create_rejectsBlankFieldPath() {
-        assertStatus(() -> service.create("ANT", "https://api.example.com", "", null, null, null, false), HttpStatus.BAD_REQUEST);
+        assertStatus(() -> service.create("MOCK", "https://api.example.com", "", null, null, null, false), HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void create_rejectsNonHttpUrl() {
-        assertStatus(() -> service.create("ANT", "file:///etc/passwd", "price", null, null, null, false), HttpStatus.BAD_REQUEST);
+        assertStatus(() -> service.create("MOCK", "file:///etc/passwd", "price", null, null, null, false), HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void create_rejectsRelativeUrl() {
-        assertStatus(() -> service.create("ANT", "/price", "price", null, null, null, false), HttpStatus.BAD_REQUEST);
+        assertStatus(() -> service.create("MOCK", "/price", "price", null, null, null, false), HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void findAll_delegatesToRepository() {
-        var sources = List.of(new DataSource(UUID.randomUUID(), "ANT", "https://api.example.com", "price"));
+        var sources = List.of(new DataSource(UUID.randomUUID(), "MOCK", "https://api.example.com", "price"));
         when(repository.findAll()).thenReturn(sources);
 
         assertThat(service.findAll()).isEqualTo(sources);
@@ -113,69 +113,69 @@ class DataSourceServiceTest {
 
     @Test
     void fetchAndDisplay_withLabels_roundsToTheRemainingCells() {
-        givenSource(new DataSource(SOURCE_ID, "Ant", REMOTE_URL, "c", "ANT", "USD", null, false));
+        givenSource(new DataSource(SOURCE_ID, "Mock", REMOTE_URL, "c", "MOCK", "USD", null, false));
         respondWith("{\"c\": 97123.456789}");
 
         service.fetchAndDisplay(SOURCE_ID);
 
-        verify(blockClockClient).showText("97123.5", new Decoration("ANT", "USD"));
+        verify(blockClockClient).showText("97123.5", new Decoration("MOCK", "USD"));
     }
 
     @Test
     void fetchAndDisplay_withCents_keepsTwoDecimals() {
-        givenSource(new DataSource(SOURCE_ID, "Ant", REMOTE_URL, "c", "ANT", "USD", null, true));
+        givenSource(new DataSource(SOURCE_ID, "Mock", REMOTE_URL, "c", "MOCK", "USD", null, true));
         respondWith("{\"c\": 157.1}");
 
         service.fetchAndDisplay(SOURCE_ID);
 
-        verify(blockClockClient).showText("157.10", new Decoration("ANT", "USD"));
+        verify(blockClockClient).showText("157.10", new Decoration("MOCK", "USD"));
     }
 
     @Test
     void fetchAndDisplay_withoutCents_dropsTrailingZeros() {
-        givenSource(new DataSource(SOURCE_ID, "Ant", REMOTE_URL, "c", "ANT", "USD", null, false));
+        givenSource(new DataSource(SOURCE_ID, "Mock", REMOTE_URL, "c", "MOCK", "USD", null, false));
         respondWith("{\"c\": 157.10}");
 
         service.fetchAndDisplay(SOURCE_ID);
 
-        verify(blockClockClient).showText("157.1", new Decoration("ANT", "USD"));
+        verify(blockClockClient).showText("157.1", new Decoration("MOCK", "USD"));
     }
 
     @Test
     void fetchAndDisplay_withCurrency_writesItBeforeThePrice() {
-        givenSource(new DataSource(SOURCE_ID, "Ant", REMOTE_URL, "c", "ANT", "USD", "$", true));
+        givenSource(new DataSource(SOURCE_ID, "Mock", REMOTE_URL, "c", "MOCK", "USD", "$", true));
         respondWith("{\"c\": 157.05}");
 
         service.fetchAndDisplay(SOURCE_ID);
 
-        verify(blockClockClient).showText("$157.05", new Decoration("ANT", "USD"));
+        verify(blockClockClient).showText("$157.05", new Decoration("MOCK", "USD"));
     }
 
     @Test
     void fetchAndDisplay_withCurrency_leavesOneFewerCellForDigits() {
-        givenSource(new DataSource(SOURCE_ID, "Ant", REMOTE_URL, "c", "ANT", "USD", "$", true));
+        givenSource(new DataSource(SOURCE_ID, "Mock", REMOTE_URL, "c", "MOCK", "USD", "$", true));
         respondWith("{\"c\": 97123.456789}");
 
         service.fetchAndDisplay(SOURCE_ID);
 
-        verify(blockClockClient).showText("$97123", new Decoration("ANT", "USD"));
+        verify(blockClockClient).showText("$97123", new Decoration("MOCK", "USD"));
     }
 
     @Test
     void fetchAndDisplay_withCurrency_putsTheSignFirst() {
-        givenSource(new DataSource(SOURCE_ID, "Ant", REMOTE_URL, "d", "ANT", "CHG", "$", true));
+        givenSource(new DataSource(SOURCE_ID, "Mock", REMOTE_URL, "d", "MOCK", "CHG", "$", true));
         respondWith("{\"d\": -3.1}");
 
         service.fetchAndDisplay(SOURCE_ID);
 
-        verify(blockClockClient).showText("-$3.10", new Decoration("ANT", "CHG"));
+        verify(blockClockClient).showText("-$3.10", new Decoration("MOCK", "CHG"));
     }
 
     @Test
     void create_rejectsCurrencyThatIsNotOneCharacter() {
-        assertStatus(() -> service.create("Apple", "https://api.example.com", "c", "AAPL", null, "USD", false),
+        assertStatus(() -> service.create("Mock", "https://api.example.com", "c", "MOCK", null, "USD", false),
             HttpStatus.BAD_REQUEST);
-        assertStatus(() -> service.create("Apple", "https://api.example.com", "c", "AAPL", null, "/", false),
+        assertStatus(() -> service.create("Mock", "https://api.example.com", "c", "MOCK", null, "/", false),
             HttpStatus.BAD_REQUEST);
     }
 
@@ -183,9 +183,9 @@ class DataSourceServiceTest {
     void create_storesNormalizedLabels() {
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        DataSource result = service.create("Apple", "https://finnhub.io/api/v1/quote?symbol=AAPL", "c", "aapl", "usd", " $ ", true);
+        DataSource result = service.create("Mock", "https://finnhub.io/api/v1/quote?symbol=MOCK", "c", "mock", "usd", " $ ", true);
 
-        assertThat(result.topLabel()).isEqualTo("AAPL");
+        assertThat(result.topLabel()).isEqualTo("MOCK");
         assertThat(result.bottomLabel()).isEqualTo("USD");
         assertThat(result.currency()).isEqualTo("$");
         assertThat(result.showCents()).isTrue();
@@ -193,9 +193,9 @@ class DataSourceServiceTest {
 
     @Test
     void create_rejectsLabelsTheBlockClockCannotDraw() {
-        assertStatus(() -> service.create("Apple", "https://api.example.com", "c", "STOCK", null, null, false),
+        assertStatus(() -> service.create("Mock", "https://api.example.com", "c", "STOCK", null, null, false),
             HttpStatus.BAD_REQUEST);
-        assertStatus(() -> service.create("Apple", "https://api.example.com", "c", null, "SHR", null, false),
+        assertStatus(() -> service.create("Mock", "https://api.example.com", "c", null, "SHR", null, false),
             HttpStatus.BAD_REQUEST);
     }
 
@@ -276,7 +276,7 @@ class DataSourceServiceTest {
 
     private UUID givenDataSource(String fieldPath) {
         UUID id = UUID.randomUUID();
-        when(repository.findById(id)).thenReturn(Optional.of(new DataSource(id, "ANT", REMOTE_URL, fieldPath)));
+        when(repository.findById(id)).thenReturn(Optional.of(new DataSource(id, "MOCK", REMOTE_URL, fieldPath)));
         return id;
     }
 

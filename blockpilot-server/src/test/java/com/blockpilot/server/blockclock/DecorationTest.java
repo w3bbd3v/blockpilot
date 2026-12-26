@@ -18,21 +18,21 @@ class DecorationTest {
 
     @Test
     void pair_takesTheFirstCell() {
-        var decoration = new Decoration("AAPL", "SHR");
+        var decoration = new Decoration("MOCK", "SHR");
 
         assertThat(decoration.freeCells()).isEqualTo(6);
-        assertThat(decoration.queryString()).isEqualTo("?pair=AAPL/SHR");
+        assertThat(decoration.queryString()).isEqualTo("?pair=MOCK/SHR");
         assertThat(decoration.hasPair()).isTrue();
     }
 
     @Test
     void topLabelAlone_showsASingleCode() {
-        assertThat(new Decoration("AAPL", null).queryString()).isEqualTo("?pair=AAPL");
+        assertThat(new Decoration("MOCK", null).queryString()).isEqualTo("?pair=MOCK");
     }
 
     @Test
     void labelsAreTrimmedAndUpperCasedAndBlanksIgnored() {
-        assertThat(new Decoration(" aapl ", "shr")).isEqualTo(new Decoration("AAPL", "SHR"));
+        assertThat(new Decoration(" mock ", "shr")).isEqualTo(new Decoration("MOCK", "SHR"));
         assertThat(new Decoration(" ", "")).isEqualTo(Decoration.NONE);
     }
 

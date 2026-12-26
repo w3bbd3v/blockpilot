@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { listDataSources, createDataSource, displayDataSource, describeLabels } from './dataSourceApi'
 import { BlockClockBusyError, ServerUnreachableError } from './http'
 
-const source = { id: '1', name: 'ANT Share Price', url: 'https://example.com', fieldPath: 'ANT.usd' }
+const source = { id: '1', name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd' }
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -24,8 +24,8 @@ describe('dataSourceApi', () => {
     vi.mocked(fetch).mockResolvedValue(jsonResponse(source, 201))
 
     const newSource = {
-      name: 'ANT Share Price', url: 'https://example.com', fieldPath: 'ANT.usd',
-      topLabel: 'ANT', bottomLabel: 'USD', currency: '$', showCents: true,
+      name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd',
+      topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', showCents: true,
     }
 
     await expect(createDataSource(newSource)).resolves.toEqual(source)
@@ -74,15 +74,15 @@ describe('dataSourceApi', () => {
 
 describe('describeLabels', () => {
   it('summarises the pair and currency', () => {
-    expect(describeLabels({ topLabel: 'ANT', bottomLabel: 'USD', currency: '$' })).toBe('ANT/USD $')
+    expect(describeLabels({ topLabel: 'MOCK', bottomLabel: 'USD', currency: '$' })).toBe('MOCK/USD $')
   })
 
   it('summarises the pair alone', () => {
-    expect(describeLabels({ topLabel: 'AAPL', bottomLabel: 'USD' })).toBe('AAPL/USD')
+    expect(describeLabels({ topLabel: 'MOCK', bottomLabel: 'USD' })).toBe('MOCK/USD')
   })
 
   it('shows a single top label', () => {
-    expect(describeLabels({ topLabel: 'AAPL', bottomLabel: null })).toBe('AAPL')
+    expect(describeLabels({ topLabel: 'MOCK', bottomLabel: null })).toBe('MOCK')
   })
 
   it('is empty without labels', () => {

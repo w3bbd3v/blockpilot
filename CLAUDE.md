@@ -56,4 +56,4 @@ Verified against a BLOCKCLOCK mini on firmware 1.2.3; not all of this is in the 
 - **Picking tags:** a failed `/api/pick/<tag>` (404) still counts against the rate limit and leaves `-------` on the display until another tag is picked. Only pick tags listed by `/api/status`.
 - **No uploaded values:** `/api/set` and `/api/set/raw` return 404.
 - **Numbers:** `/api/show/number` truncates to a whole number (`248.80` shows `248`), so values with decimals are sent as text, which is left-aligned.
-- **`pair` covers the first character of text:** the text is laid out first and the pair label is drawn over cell 1, so send a throwaway first character (`_157.05?pair=ANT/USD`). `sym` on text is appended after the value (`248.80 $`).
+- **`pair` covers the first character of text:** the text is laid out first and the pair label is drawn over cell 1, so send a throwaway first character (`_157.05?pair=MOCK/USD`). `sym` on text is appended after the value (`248.80 $`).

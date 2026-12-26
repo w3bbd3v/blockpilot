@@ -101,9 +101,9 @@ class HttpBlockClockClientTest {
 
     @Test
     void showText_withPair_givesTheLabelAThrowawayFirstCharacter() throws IOException {
-        clientFor(null, "").showText("157.05", new Decoration("ANT", "USD"));
+        clientFor(null, "").showText("157.05", new Decoration("MOCK", "USD"));
 
-        assertThat(device.requestLines()).containsExactly("GET /api/show/text/_157.05?pair=ANT/USD HTTP/1.1");
+        assertThat(device.requestLines()).containsExactly("GET /api/show/text/_157.05?pair=MOCK/USD HTTP/1.1");
     }
 
     @Test

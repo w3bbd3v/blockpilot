@@ -142,7 +142,7 @@ async function sendSource(id: string) {
         <input v-model="newFieldPath" name="fieldPath" placeholder="Field path" required />
         <fieldset class="labels">
           <legend>Clock labels (optional)</legend>
-          <input v-model="newTopLabel" name="topLabel" maxlength="4" placeholder="Top, e.g. AAPL" aria-label="Top label" />
+          <input v-model="newTopLabel" name="topLabel" maxlength="4" placeholder="Top, e.g. MOCK" aria-label="Top label" />
           <input v-model="newBottomLabel" name="bottomLabel" maxlength="4" placeholder="Bottom, e.g. USD" aria-label="Bottom label" />
           <input v-model="newCurrency" name="currency" maxlength="1" placeholder="Currency, e.g. $" aria-label="Currency" />
         </fieldset>
