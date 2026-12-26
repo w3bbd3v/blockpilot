@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { setColor, showText, BlockClockBusyError, busyMessage } from './displayApi'
+import { setColor, showText } from './displayApi'
+import { BlockClockBusyError, busyMessage } from './http'
 
 function jsonResponse(body: unknown, status: number) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
