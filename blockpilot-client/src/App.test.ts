@@ -24,6 +24,7 @@ beforeEach(() => {
   vi.mocked(dataSourceApi.listDataSources).mockResolvedValue([])
   vi.mocked(dataSourceApi.displayDataSource).mockResolvedValue(undefined)
   vi.mocked(adminApi.reboot).mockResolvedValue(undefined)
+  vi.mocked(adminApi.powerDown).mockResolvedValue(undefined)
   vi.mocked(adminApi.pauseUpdates).mockResolvedValue(undefined)
   vi.mocked(adminApi.resumeUpdates).mockResolvedValue(undefined)
   vi.mocked(adminApi.setUpdateRate).mockResolvedValue(undefined)
@@ -424,6 +425,36 @@ describe('Admin', () => {
     await flushPromises()
 
     expect(wrapper.find('.admin-section .status').text()).toBe('Could not reach the BlockClock at http://192.0.2.1')
+  })
+
+  it('warns that powering down can only be undone by hand', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .powerdown').trigger('click')
+
+    expect(wrapper.find('.admin-section .confirm').text())
+      .toContain("Power down the BlockClock? BlockPilot can't turn it back on. You'll need to switch it on by hand.")
+    expect(adminApi.powerDown).not.toHaveBeenCalled()
+  })
+
+  it('powers down the BlockClock once confirmed', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .powerdown').trigger('click')
+    await wrapper.find('.admin-section .confirm-powerdown').trigger('click')
+    await flushPromises()
+
+    expect(adminApi.powerDown).toHaveBeenCalledOnce()
+    expect(adminApi.reboot).not.toHaveBeenCalled()
+    expect(wrapper.find('.admin-section .status').text())
+      .toBe('Powering down. Switch the BlockClock on by hand to use it again.')
+  })
+
+  it('does not power down when cancelled', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .powerdown').trigger('click')
+    await wrapper.find('.admin-section .cancel').trigger('click')
+
+    expect(adminApi.powerDown).not.toHaveBeenCalled()
+    expect(wrapper.find('.admin-section .powerdown').exists()).toBe(true)
   })
 })
 

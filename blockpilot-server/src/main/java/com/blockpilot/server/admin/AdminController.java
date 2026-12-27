@@ -25,6 +25,12 @@ public class AdminController {
         blockClockClient.reboot();
     }
 
+    @PostMapping("/powerdown")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void powerDown() {
+        blockClockClient.powerDown();
+    }
+
     @PostMapping("/pause")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void pauseUpdates() {

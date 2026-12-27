@@ -52,4 +52,11 @@ class AdminControllerTest {
 
         verifyNoInteractions(blockClockClient);
     }
+
+    @Test
+    void powerDown_delegatesToClient() {
+        controller.powerDown();
+
+        verify(blockClockClient).powerDown();
+    }
 }

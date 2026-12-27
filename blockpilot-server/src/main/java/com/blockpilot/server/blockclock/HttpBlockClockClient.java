@@ -61,6 +61,11 @@ public class HttpBlockClockClient implements BlockClockClient {
     }
 
     @Override
+    public void powerDown() {
+        get("/api/action/powerdown");
+    }
+
+    @Override
     public void pauseUpdates() {
         get("/api/action/pause");
     }

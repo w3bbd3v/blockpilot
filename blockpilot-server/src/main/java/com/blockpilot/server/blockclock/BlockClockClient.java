@@ -12,6 +12,9 @@ public interface BlockClockClient {
 
     void reboot();
 
+    /** There is no power-up API: the BlockClock must then be switched on by hand. */
+    void powerDown();
+
     void pauseUpdates();
 
     void resumeUpdates();

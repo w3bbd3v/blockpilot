@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { reboot, pauseUpdates, resumeUpdates, setUpdateRate } from './adminApi'
+import { reboot, powerDown, pauseUpdates, resumeUpdates, setUpdateRate } from './adminApi'
 
 describe('reboot', () => {
   beforeEach(() => {
@@ -79,5 +79,25 @@ describe('setUpdateRate', () => {
     ))
 
     await expect(setUpdateRate(1)).rejects.toThrow('Update rate must be between 5 and 60 minutes')
+  })
+})
+
+describe('powerDown', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('POSTs to /api/admin/powerdown', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }))
+
+    await powerDown()
+
+    expect(fetch).toHaveBeenCalledWith('/api/admin/powerdown', { method: 'POST' })
+  })
+
+  it('throws when response is not ok', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
+
+    await expect(powerDown()).rejects.toThrow('Failed to power down the BlockClock: 500')
   })
 })
