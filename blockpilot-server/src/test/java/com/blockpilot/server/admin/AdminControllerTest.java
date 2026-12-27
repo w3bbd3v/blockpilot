@@ -30,17 +30,24 @@ class AdminControllerTest {
     }
 
     @Test
-    void resumeUpdates_delegatesWithTheRate() {
-        controller.resumeUpdates(new ResumeRequest(15));
+    void resumeUpdates_delegatesToClient() {
+        controller.resumeUpdates();
 
-        verify(blockClockClient).resumeUpdates(new UpdateRate(15));
+        verify(blockClockClient).resumeUpdates();
     }
 
     @Test
-    void resumeUpdates_rejectsARateOutsideFiveToSixtyMinutes() {
-        assertThatThrownBy(() -> controller.resumeUpdates(new ResumeRequest(1)))
+    void setUpdateRate_delegatesWithTheRate() {
+        controller.setUpdateRate(new UpdateRateRequest(15));
+
+        verify(blockClockClient).setUpdateRate(new UpdateRate(15));
+    }
+
+    @Test
+    void setUpdateRate_rejectsARateOutsideFiveToSixtyMinutes() {
+        assertThatThrownBy(() -> controller.setUpdateRate(new UpdateRateRequest(1)))
             .isInstanceOf(InvalidUpdateRateException.class);
-        assertThatThrownBy(() -> controller.resumeUpdates(new ResumeRequest(null)))
+        assertThatThrownBy(() -> controller.setUpdateRate(new UpdateRateRequest(null)))
             .isInstanceOf(InvalidUpdateRateException.class);
 
         verifyNoInteractions(blockClockClient);

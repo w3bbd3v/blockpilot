@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { reboot, pauseUpdates, resumeUpdates } from './adminApi'
+import { reboot, pauseUpdates, resumeUpdates, setUpdateRate } from './adminApi'
 
 describe('reboot', () => {
   beforeEach(() => {
@@ -46,12 +46,26 @@ describe('resumeUpdates', () => {
     vi.stubGlobal('fetch', vi.fn())
   })
 
-  it('POSTs the rate to /api/admin/resume', async () => {
+  it('POSTs to /api/admin/resume', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }))
 
-    await resumeUpdates(15)
+    await resumeUpdates()
 
-    expect(fetch).toHaveBeenCalledWith('/api/admin/resume', {
+    expect(fetch).toHaveBeenCalledWith('/api/admin/resume', { method: 'POST' })
+  })
+})
+
+describe('setUpdateRate', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('POSTs the rate to /api/admin/update-rate', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }))
+
+    await setUpdateRate(15)
+
+    expect(fetch).toHaveBeenCalledWith('/api/admin/update-rate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ rateMinutes: 15 }),
@@ -64,6 +78,6 @@ describe('resumeUpdates', () => {
       { status: 400, headers: { 'Content-Type': 'application/json' } },
     ))
 
-    await expect(resumeUpdates(1)).rejects.toThrow('Update rate must be between 5 and 60 minutes')
+    await expect(setUpdateRate(1)).rejects.toThrow('Update rate must be between 5 and 60 minutes')
   })
 })
