@@ -22,4 +22,10 @@ public class AdminController {
     public void reboot() {
         blockClockClient.reboot();
     }
+
+    @PostMapping("/pause")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void pauseUpdates() {
+        blockClockClient.pauseUpdates();
+    }
 }

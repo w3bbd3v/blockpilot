@@ -60,6 +60,11 @@ public class HttpBlockClockClient implements BlockClockClient {
         get("/api/action/reboot");
     }
 
+    @Override
+    public void pauseUpdates() {
+        get("/api/action/pause");
+    }
+
     private void get(String path) {
         if (device == null) {
             throw new IllegalStateException("blockclock.base-url is not set");

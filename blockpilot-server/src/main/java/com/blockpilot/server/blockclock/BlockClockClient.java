@@ -11,4 +11,6 @@ public interface BlockClockClient {
     void showText(DisplayText text, Decoration decoration);
 
     void reboot();
+
+    void pauseUpdates();
 }

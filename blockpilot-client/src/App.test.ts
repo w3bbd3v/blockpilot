@@ -24,6 +24,7 @@ beforeEach(() => {
   vi.mocked(dataSourceApi.listDataSources).mockResolvedValue([])
   vi.mocked(dataSourceApi.displayDataSource).mockResolvedValue(undefined)
   vi.mocked(adminApi.reboot).mockResolvedValue(undefined)
+  vi.mocked(adminApi.pauseUpdates).mockResolvedValue(undefined)
 })
 
 async function mountApp() {
@@ -323,6 +324,27 @@ describe('BlockClock rate limiting', () => {
 })
 
 describe('Admin', () => {
+  it('pauses the BlockClock\'s own updates without asking', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .pause').trigger('click')
+    await flushPromises()
+
+    expect(adminApi.pauseUpdates).toHaveBeenCalledOnce()
+    expect(wrapper.find('.admin-section .status').text())
+      .toBe('Updates paused. The BlockClock now changes only when you send it something.')
+  })
+
+  it('shows the error when pausing fails', async () => {
+    vi.mocked(adminApi.pauseUpdates).mockRejectedValue(new Error('BlockClock responded 500 to /api/action/pause: '))
+
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .pause').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.admin-section .status').text()).toBe('BlockClock responded 500 to /api/action/pause:')
+    expect(wrapper.find('.admin-section .pause').attributes('disabled')).toBeUndefined()
+  })
+
   it('asks for confirmation before rebooting', async () => {
     const wrapper = await mountApp()
     await wrapper.find('.admin-section .reboot').trigger('click')
