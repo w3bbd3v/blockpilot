@@ -166,4 +166,11 @@ class HttpBlockClockClientTest {
 
         assertThat(device.requestLines()).containsExactly("GET /api/action/update?rate=60 HTTP/1.1");
     }
+
+    @Test
+    void powerDown_sendsGetRequestToPowerdownAction() throws IOException {
+        clientFor(null, "").powerDown();
+
+        assertThat(device.requestLines()).containsExactly("GET /api/action/powerdown HTTP/1.1");
+    }
 }

@@ -1,15 +1,32 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { reboot, pauseUpdates, resumeUpdates, setUpdateRate } from '../api/adminApi'
+import { reboot, powerDown, pauseUpdates, resumeUpdates, setUpdateRate } from '../api/adminApi'
 import { errorMessage } from '../errorMessage'
 
-const confirmingReboot = ref(false)
+const confirmations = {
+  reboot: {
+    question: 'Reboot the BlockClock?',
+    button: 'Reboot',
+    action: reboot,
+    done: 'Rebooting. The BlockClock will be back in a moment.',
+  },
+  powerdown: {
+    question: "Power down the BlockClock? BlockPilot can't turn it back on. You'll need to switch it on by hand.",
+    button: 'Power down',
+    action: powerDown,
+    done: 'Powering down. Switch the BlockClock on by hand to use it again.',
+  },
+}
+
+type Confirmation = keyof typeof confirmations
+
+const confirming = ref<Confirmation | null>(null)
 const working = ref(false)
 const status = ref('')
 const rateMinutes = ref(60)
 
 async function run(action: () => Promise<void>, done: string) {
-  confirmingReboot.value = false
+  confirming.value = null
   working.value = true
   status.value = ''
   try {
@@ -27,9 +44,14 @@ function setRate() {
   return run(() => setUpdateRate(minutes), `Updates every ${minutes} minutes.`)
 }
 
-function askToReboot() {
+function ask(confirmation: Confirmation) {
   status.value = ''
-  confirmingReboot.value = true
+  confirming.value = confirmation
+}
+
+function confirm(confirmation: Confirmation) {
+  const { action, done } = confirmations[confirmation]
+  return run(action, done)
 }
 </script>
 
@@ -37,12 +59,14 @@ function askToReboot() {
   <section class="admin-section">
     <h2>Admin</h2>
 
-    <div v-if="confirmingReboot" class="confirm" role="group" aria-label="Confirm reboot">
-      <span>Reboot the BlockClock?</span>
-      <button class="confirm-reboot" @click="run(reboot, 'Rebooting. The BlockClock will be back in a moment.')">
-        Reboot
-      </button>
-      <button class="cancel" @click="confirmingReboot = false">Cancel</button>
+    <div v-if="confirming" class="confirm" role="group" :aria-label="confirmations[confirming].question">
+      <span>{{ confirmations[confirming].question }}</span>
+      <div class="actions">
+        <button :class="`confirm-${confirming}`" @click="confirm(confirming)">
+          {{ confirmations[confirming].button }}
+        </button>
+        <button class="cancel" @click="confirming = null">Cancel</button>
+      </div>
     </div>
     <template v-else>
       <div class="actions">
@@ -66,7 +90,8 @@ function askToReboot() {
         <button type="submit" :disabled="working">Set rate</button>
       </form>
       <div class="actions">
-        <button class="reboot" :disabled="working" @click="askToReboot">Reboot BlockClock</button>
+        <button class="reboot" :disabled="working" @click="ask('reboot')">Reboot BlockClock</button>
+        <button class="powerdown" :disabled="working" @click="ask('powerdown')">Power down BlockClock</button>
       </div>
     </template>
 
@@ -75,8 +100,7 @@ function askToReboot() {
 </template>
 
 <style scoped>
-.actions,
-.confirm {
+.actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -85,6 +109,12 @@ function askToReboot() {
 
 .actions + .actions {
   margin-top: 0.5rem;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .rate-form input {
