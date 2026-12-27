@@ -4,9 +4,11 @@ import { nextTick } from 'vue'
 import App from './App.vue'
 import * as displayApi from './api/displayApi'
 import * as dataSourceApi from './api/dataSourceApi'
+import * as adminApi from './api/adminApi'
 import { BlockClockBusyError, ServerUnreachableError } from './api/http'
 
 vi.mock('./api/displayApi')
+vi.mock('./api/adminApi')
 vi.mock('./api/dataSourceApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./api/dataSourceApi')>()
   return { ...actual, listDataSources: vi.fn(), createDataSource: vi.fn(), displayDataSource: vi.fn() }
@@ -21,6 +23,7 @@ beforeEach(() => {
   vi.mocked(displayApi.showText).mockResolvedValue(undefined)
   vi.mocked(dataSourceApi.listDataSources).mockResolvedValue([])
   vi.mocked(dataSourceApi.displayDataSource).mockResolvedValue(undefined)
+  vi.mocked(adminApi.reboot).mockResolvedValue(undefined)
 })
 
 async function mountApp() {
@@ -316,6 +319,47 @@ describe('BlockClock rate limiting', () => {
 
     expect(wrapper.find('.text-section .status').text()).toBe('Failed to show text: 500')
     expect(wrapper.find('.text-form button').attributes('disabled')).toBeUndefined()
+  })
+})
+
+describe('Admin', () => {
+  it('asks for confirmation before rebooting', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .reboot').trigger('click')
+
+    expect(wrapper.find('.admin-section .confirm').text()).toContain('Reboot the BlockClock?')
+    expect(adminApi.reboot).not.toHaveBeenCalled()
+  })
+
+  it('reboots the BlockClock once confirmed', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .reboot').trigger('click')
+    await wrapper.find('.admin-section .confirm-reboot').trigger('click')
+    await flushPromises()
+
+    expect(adminApi.reboot).toHaveBeenCalledOnce()
+    expect(wrapper.find('.admin-section .status').text()).toBe('Rebooting. The BlockClock will be back in a moment.')
+    expect(wrapper.find('.admin-section .confirm').exists()).toBe(false)
+  })
+
+  it('does nothing when the reboot is cancelled', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .reboot').trigger('click')
+    await wrapper.find('.admin-section .cancel').trigger('click')
+
+    expect(adminApi.reboot).not.toHaveBeenCalled()
+    expect(wrapper.find('.admin-section .reboot').exists()).toBe(true)
+  })
+
+  it('shows the error when the reboot fails', async () => {
+    vi.mocked(adminApi.reboot).mockRejectedValue(new Error('Could not reach the BlockClock at http://192.0.2.1'))
+
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .reboot').trigger('click')
+    await wrapper.find('.admin-section .confirm-reboot').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.admin-section .status').text()).toBe('Could not reach the BlockClock at http://192.0.2.1')
   })
 })
 

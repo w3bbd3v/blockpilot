@@ -3,6 +3,7 @@ import { provideRateLimits } from './rateLimits'
 import ColorPanel from './components/ColorPanel.vue'
 import TextPanel from './components/TextPanel.vue'
 import DataSourcesPanel from './components/DataSourcesPanel.vue'
+import AdminPanel from './components/AdminPanel.vue'
 
 provideRateLimits()
 </script>
@@ -13,6 +14,7 @@ provideRateLimits()
     <ColorPanel />
     <TextPanel />
     <DataSourcesPanel />
+    <AdminPanel />
   </main>
 </template>
 

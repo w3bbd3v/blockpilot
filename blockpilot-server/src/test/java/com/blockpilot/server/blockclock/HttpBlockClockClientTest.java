@@ -138,4 +138,11 @@ class HttpBlockClockClientTest {
             .isInstanceOf(InvalidDisplayTextException.class);
         assertThat(device.requestLines()).isEmpty();
     }
+
+    @Test
+    void reboot_sendsGetRequestToRebootAction() throws IOException {
+        clientFor(null, "").reboot();
+
+        assertThat(device.requestLines()).containsExactly("GET /api/action/reboot HTTP/1.1");
+    }
 }
