@@ -55,6 +55,11 @@ public class HttpBlockClockClient implements BlockClockClient {
         get("/api/show/text/" + shown + decoration.queryString());
     }
 
+    @Override
+    public void reboot() {
+        get("/api/action/reboot");
+    }
+
     private void get(String path) {
         if (device == null) {
             throw new IllegalStateException("blockclock.base-url is not set");
