@@ -50,6 +50,7 @@ public class HttpBlockClockClient implements BlockClockClient {
 
     @Override
     public void showText(DisplayText text, Decoration decoration) {
+        text.requireFits(decoration);
         String shown = decoration.hasPair() ? PAIR_PLACEHOLDER + text.value() : text.value();
         get("/api/show/text/" + shown + decoration.queryString());
     }

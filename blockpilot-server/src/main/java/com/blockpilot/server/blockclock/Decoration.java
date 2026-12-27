@@ -11,7 +11,6 @@ public record Decoration(String pairTop, String pairBottom) {
 
     public static final Decoration NONE = new Decoration(null, null);
 
-    private static final int CELLS = 7;
     private static final Pattern PAIR_PART = Pattern.compile("[A-Z0-9]{1,4}");
 
     public Decoration {
@@ -30,7 +29,7 @@ public record Decoration(String pairTop, String pairBottom) {
     }
 
     public int freeCells() {
-        return pairTop != null ? CELLS - 1 : CELLS;
+        return pairTop != null ? DisplayText.CELLS - 1 : DisplayText.CELLS;
     }
 
     String queryString() {

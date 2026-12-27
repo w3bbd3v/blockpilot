@@ -30,7 +30,7 @@ public record DisplayFormat(Decoration decoration, String currency, boolean show
         String text = DisplayValueFormatter.fitNumber(value, digits, showCents ? CENTS : 0)
             .map(this::withCurrency)
             .orElse(value);
-        return new DisplayText(text);
+        return new DisplayText(text).requireFits(decoration);
     }
 
     private String withCurrency(String number) {

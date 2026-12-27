@@ -66,4 +66,13 @@ class DisplayControllerTest {
 
         verifyNoInteractions(blockClockClient);
     }
+
+    @Test
+    void showText_rejectsTextLongerThanTheDisplay() {
+        assertThatThrownBy(() -> controller.showText(new TextRequest("HODL HODL")))
+            .isInstanceOf(InvalidDisplayTextException.class)
+            .hasMessage("Text must fit the BlockClock's 7 cells");
+
+        verifyNoInteractions(blockClockClient);
+    }
 }

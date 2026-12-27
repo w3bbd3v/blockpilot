@@ -129,4 +129,13 @@ class HttpBlockClockClientTest {
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("blockclock.base-url");
     }
+
+    @Test
+    void showText_rejectsTextThatDoesNotFitBesideTheLabel() throws IOException {
+        HttpBlockClockClient client = clientFor(null, "");
+
+        assertThatThrownBy(() -> client.showText(new DisplayText("1234567"), new Decoration("MOCK", "USD")))
+            .isInstanceOf(InvalidDisplayTextException.class);
+        assertThat(device.requestLines()).isEmpty();
+    }
 }

@@ -55,5 +55,6 @@ Verified against a BLOCKCLOCK mini on firmware 1.2.3; not all of this is in the 
 - **Paths are shown literally:** the device decodes nothing, so `%20` or `+` appear as characters. Text must be sent unencoded, with raw spaces in the request path (see `HttpBlockClockClient` and `BlockClockText`).
 - **Picking tags:** a failed `/api/pick/<tag>` (404) still counts against the rate limit and leaves `-------` on the display until another tag is picked. Only pick tags listed by `/api/status`.
 - **No uploaded values:** `/api/set` and `/api/set/raw` return 404.
+- **7 cells:** a `.` is drawn in the same cell as the character before it (`1234.567` fits). `DisplayText` (server) and `displayCells.ts` (client) enforce this; a pair label leaves 6. Not yet checked on the device: whether `,` or `:` share a cell, and what it does with longer text.
 - **Numbers:** `/api/show/number` truncates to a whole number (`248.80` shows `248`), so values with decimals are sent as text, which is left-aligned.
 - **`pair` covers the first character of text:** the text is laid out first and the pair label is drawn over cell 1, so send a throwaway first character (`_157.05?pair=MOCK/USD`). `sym` on text is appended after the value (`248.80 $`).
