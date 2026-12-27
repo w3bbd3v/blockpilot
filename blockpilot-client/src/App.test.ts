@@ -157,6 +157,22 @@ describe('Data Sources', () => {
     expect(wrapper.find('.source-form input[name="showCents"]').element).toHaveProperty('checked', false)
   })
 
+  it('keeps the entered values when adding a source fails', async () => {
+    vi.mocked(dataSourceApi.createDataSource).mockRejectedValue(new Error('URL must be an absolute http or https URL'))
+
+    const wrapper = await mountApp()
+    await wrapper.find('.source-form input[name="name"]').setValue('Mock')
+    await wrapper.find('.source-form input[name="url"]').setValue('https://example.com')
+    await wrapper.find('.source-form input[name="fieldPath"]').setValue('c')
+    await wrapper.find('.source-form input[name="topLabel"]').setValue('MOCK')
+    await wrapper.find('.source-form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('.sources-section .status').text()).toBe('URL must be an absolute http or https URL')
+    expect(wrapper.find('.source-form input[name="name"]').element).toHaveProperty('value', 'Mock')
+    expect(wrapper.find('.source-form input[name="topLabel"]').element).toHaveProperty('value', 'MOCK')
+  })
+
   it('shows each source\'s clock labels in the list', async () => {
     vi.mocked(dataSourceApi.listDataSources).mockResolvedValue([
       { id: '3', name: 'Mock', url: 'https://example.com', fieldPath: 'c', topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', showCents: true },
