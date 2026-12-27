@@ -145,4 +145,11 @@ class HttpBlockClockClientTest {
 
         assertThat(device.requestLines()).containsExactly("GET /api/action/reboot HTTP/1.1");
     }
+
+    @Test
+    void pauseUpdates_sendsGetRequestToPauseAction() throws IOException {
+        clientFor(null, "").pauseUpdates();
+
+        assertThat(device.requestLines()).containsExactly("GET /api/action/pause HTTP/1.1");
+    }
 }

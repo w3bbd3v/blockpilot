@@ -1,24 +1,29 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { reboot } from '../api/adminApi'
+import { reboot, pauseUpdates } from '../api/adminApi'
 import { errorMessage } from '../errorMessage'
 
-const confirming = ref(false)
-const rebooting = ref(false)
+const confirmingReboot = ref(false)
+const working = ref(false)
 const status = ref('')
 
-async function confirmReboot() {
-  confirming.value = false
-  rebooting.value = true
+async function run(action: () => Promise<void>, done: string) {
+  confirmingReboot.value = false
+  working.value = true
   status.value = ''
   try {
-    await reboot()
-    status.value = 'Rebooting. The BlockClock will be back in a moment.'
+    await action()
+    status.value = done
   } catch (e) {
     status.value = errorMessage(e)
   } finally {
-    rebooting.value = false
+    working.value = false
   }
+}
+
+function askToReboot() {
+  status.value = ''
+  confirmingReboot.value = true
 }
 </script>
 
@@ -26,20 +31,30 @@ async function confirmReboot() {
   <section class="admin-section">
     <h2>Admin</h2>
 
-    <div v-if="confirming" class="confirm" role="group" aria-label="Confirm reboot">
+    <div v-if="confirmingReboot" class="confirm" role="group" aria-label="Confirm reboot">
       <span>Reboot the BlockClock?</span>
-      <button class="confirm-reboot" @click="confirmReboot">Reboot</button>
-      <button class="cancel" @click="confirming = false">Cancel</button>
+      <button class="confirm-reboot" @click="run(reboot, 'Rebooting. The BlockClock will be back in a moment.')">
+        Reboot
+      </button>
+      <button class="cancel" @click="confirmingReboot = false">Cancel</button>
     </div>
-    <button v-else class="reboot" :disabled="rebooting" @click="confirming = true; status = ''">
-      Reboot BlockClock
-    </button>
+    <div v-else class="actions">
+      <button
+        class="pause"
+        :disabled="working"
+        @click="run(pauseUpdates, 'Updates paused. The BlockClock now changes only when you send it something.')"
+      >
+        Pause updates
+      </button>
+      <button class="reboot" :disabled="working" @click="askToReboot">Reboot BlockClock</button>
+    </div>
 
     <p v-if="status" class="status" role="status">{{ status }}</p>
   </section>
 </template>
 
 <style scoped>
+.actions,
 .confirm {
   display: flex;
   gap: 0.5rem;

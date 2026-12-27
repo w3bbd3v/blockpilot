@@ -17,4 +17,11 @@ class AdminControllerTest {
 
         verify(blockClockClient).reboot();
     }
+
+    @Test
+    void pauseUpdates_delegatesToClient() {
+        controller.pauseUpdates();
+
+        verify(blockClockClient).pauseUpdates();
+    }
 }
