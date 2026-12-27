@@ -7,8 +7,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,23 +23,25 @@ class DataSourceControllerTest {
     }
 
     @Test
-    void create_delegatesToServiceAndReturnsCreatedSource() {
+    void create_returnsTheCreatedSourceWithFlatLabels() {
         var request = new CreateDataSourceRequest("MOCK Share Price", "https://api.example.com", "MOCK.usd", "MOCK", "USD", "$", true);
-        var created = new DataSource(UUID.randomUUID(), "MOCK Share Price", "https://api.example.com", "MOCK.usd", "MOCK", "USD", "$", true);
-        when(service.create(any(), any(), any(), any(), any(), any(), anyBoolean())).thenReturn(created);
+        var created = new DataSource(UUID.randomUUID(), "MOCK Share Price", "https://api.example.com", "MOCK.usd",
+            DisplayFormat.of("MOCK", "USD", "$", true));
+        when(service.create(request)).thenReturn(created);
 
-        DataSource result = controller.create(request);
+        DataSourceResponse response = controller.create(request);
 
-        assertThat(result).isEqualTo(created);
-        verify(service).create("MOCK Share Price", "https://api.example.com", "MOCK.usd", "MOCK", "USD", "$", true);
+        assertThat(response).isEqualTo(new DataSourceResponse(created.id(), "MOCK Share Price", "https://api.example.com",
+            "MOCK.usd", "MOCK", "USD", "$", true));
     }
 
     @Test
-    void list_returnsAllDataSourcesFromService() {
-        var sources = List.of(new DataSource(UUID.randomUUID(), "MOCK", "https://api.example.com", "price"));
-        when(service.findAll()).thenReturn(sources);
+    void list_returnsEverySourceWithoutLabelsAsNulls() {
+        var source = new DataSource(UUID.randomUUID(), "MOCK", "https://api.example.com", "price", DisplayFormat.PLAIN);
+        when(service.findAll()).thenReturn(List.of(source));
 
-        assertThat(controller.list()).isEqualTo(sources);
+        assertThat(controller.list()).containsExactly(new DataSourceResponse(source.id(), "MOCK",
+            "https://api.example.com", "price", null, null, null, false));
     }
 
     @Test

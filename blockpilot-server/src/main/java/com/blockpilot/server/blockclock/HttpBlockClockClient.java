@@ -42,12 +42,15 @@ public class HttpBlockClockClient implements BlockClockClient {
 
     @Override
     public void setColor(String rgbHex) {
-        get("/api/lights/" + requireSupported(rgbHex));
+        if (!DisplayText.isSupported(rgbHex)) {
+            throw new IllegalArgumentException("Unsupported color: " + rgbHex);
+        }
+        get("/api/lights/" + rgbHex);
     }
 
     @Override
-    public void showText(String text, Decoration decoration) {
-        String shown = decoration.hasPair() ? PAIR_PLACEHOLDER + requireSupported(text) : requireSupported(text);
+    public void showText(DisplayText text, Decoration decoration) {
+        String shown = decoration.hasPair() ? PAIR_PLACEHOLDER + text.value() : text.value();
         get("/api/show/text/" + shown + decoration.queryString());
     }
 
@@ -94,13 +97,6 @@ public class HttpBlockClockClient implements BlockClockClient {
             return null;
         }
         return Duration.ofSeconds((long) Math.ceil(Double.parseDouble(wait.group(1))));
-    }
-
-    private static String requireSupported(String value) {
-        if (!BlockClockText.isSupported(value)) {
-            throw new IllegalArgumentException(BlockClockText.UNSUPPORTED_MESSAGE);
-        }
-        return value;
     }
 
     private static HttpHost toHost(String baseUrl) {

@@ -1,5 +1,6 @@
 package com.blockpilot.server.blockclock;
 
+import com.blockpilot.server.ErrorResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,5 +30,14 @@ class BlockClockExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
         assertThat(response.getBody())
             .isEqualTo(new BlockClockBusyResponse("The BlockClock is busy. Try again in a moment.", null));
+    }
+
+    @Test
+    void handleInvalidText_returnsBadRequestWithTheReason() {
+        ResponseEntity<ErrorResponse> response =
+            handler.handleInvalidText(new InvalidDisplayTextException("Text must not be blank"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(new ErrorResponse("Text must not be blank"));
     }
 }

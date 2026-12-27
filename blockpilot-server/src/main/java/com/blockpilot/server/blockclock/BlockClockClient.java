@@ -4,9 +4,9 @@ public interface BlockClockClient {
 
     void setColor(String rgbHex);
 
-    default void showText(String text) {
+    default void showText(DisplayText text) {
         showText(text, Decoration.NONE);
     }
 
-    void showText(String text, Decoration decoration);
+    void showText(DisplayText text, Decoration decoration);
 }
