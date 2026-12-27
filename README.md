@@ -13,20 +13,19 @@ The BLOCKCLOCK mini is a LAN-connected device with an HTTP API. BlockPilot acts 
   - Lighting: set LED colours, flash effects, off
   - Data selection: pick and cycle through data tags (BTC price, block height, etc.)
   - Actions: pause updates, set update rate, reboot, power down
-  - Audio: control tick sounds (MICRO model)
   - Status: query current device state
 - **Third-party data sources** — fetch live data from external APIs (stock prices, exchange rates, custom feeds) and push it straight to the display. Any data you can get from an HTTP endpoint can be formatted and shown on the clock.
 
 ### Example: custom stock ticker
 
-BlockPilot fetches the current price of E-Corp stock from a third-party market data API, then pushes it to the BLOCKCLOCK as a two-call sequence:
+BlockPilot fetches the current price of the `MOCK` stock from a third-party market data API, then pushes it to the BLOCKCLOCK as a two-call sequence:
 
 ```
-GET http://<blockclock-ip>/api/ou_text/0/E-/CORP
-GET http://<blockclock-ip>/api/show/number/142.57?sym=$
+GET http://<blockclock-ip>/api/lights/00FF00
+GET http://<blockclock-ip>/api/show/text/_$157.05?pair=MOCK/USD
 ```
 
-The first call places `E-` above and `CORP` below digit slot 0, rendering the label at a larger size than corner decorators like `tl=`. The second call sets the price display — the `ou_text` decoration on slot 0 persists alongside it.
+The first call turns the lights green. The second shows the price with `MOCK` over `USD` in the leftmost cell. The device draws the pair label over the first character of the text, so BlockPilot sends a throwaway `_` there. The price goes as text rather than through `/api/show/number`, which drops the decimals (`157.05` would show as `157`). The `.` shares a cell with the digit before it, so `$157.05` fits in the 6 cells left beside the label.
 
 This illustrates a core BlockPilot concept: a **command** is a named, reusable sequence of one or more BlockClock API calls that are fired together as a single logical action. The whole flow — fetch price, format, push sequence — can be triggered on demand from the UI or run automatically on a schedule.
 
