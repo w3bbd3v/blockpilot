@@ -65,6 +65,11 @@ public class HttpBlockClockClient implements BlockClockClient {
         get("/api/action/pause");
     }
 
+    @Override
+    public void resumeUpdates(UpdateRate rate) {
+        get("/api/action/update?rate=" + rate.minutes());
+    }
+
     private void get(String path) {
         if (device == null) {
             throw new IllegalStateException("blockclock.base-url is not set");

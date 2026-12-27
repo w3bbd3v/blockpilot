@@ -152,4 +152,11 @@ class HttpBlockClockClientTest {
 
         assertThat(device.requestLines()).containsExactly("GET /api/action/pause HTTP/1.1");
     }
+
+    @Test
+    void resumeUpdates_sendsTheRateToTheUpdateAction() throws IOException {
+        clientFor(null, "").resumeUpdates(new UpdateRate(60));
+
+        assertThat(device.requestLines()).containsExactly("GET /api/action/update?rate=60 HTTP/1.1");
+    }
 }

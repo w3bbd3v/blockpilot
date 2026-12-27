@@ -25,6 +25,7 @@ beforeEach(() => {
   vi.mocked(dataSourceApi.displayDataSource).mockResolvedValue(undefined)
   vi.mocked(adminApi.reboot).mockResolvedValue(undefined)
   vi.mocked(adminApi.pauseUpdates).mockResolvedValue(undefined)
+  vi.mocked(adminApi.resumeUpdates).mockResolvedValue(undefined)
 })
 
 async function mountApp() {
@@ -343,6 +344,36 @@ describe('Admin', () => {
 
     expect(wrapper.find('.admin-section .status').text()).toBe('BlockClock responded 500 to /api/action/pause:')
     expect(wrapper.find('.admin-section .pause').attributes('disabled')).toBeUndefined()
+  })
+
+  it('resumes updates every 60 minutes by default', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .resume-form').trigger('submit')
+    await flushPromises()
+
+    expect(adminApi.resumeUpdates).toHaveBeenCalledWith(60)
+    expect(wrapper.find('.admin-section .status').text()).toBe('Updates resumed every 60 minutes.')
+  })
+
+  it('resumes updates at the chosen rate', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section input[name="rateMinutes"]').setValue('15')
+    await wrapper.find('.admin-section .resume-form').trigger('submit')
+    await flushPromises()
+
+    expect(adminApi.resumeUpdates).toHaveBeenCalledWith(15)
+    expect(wrapper.find('.admin-section .status').text()).toBe('Updates resumed every 15 minutes.')
+  })
+
+  it('shows the reason when the rate is rejected', async () => {
+    vi.mocked(adminApi.resumeUpdates).mockRejectedValue(new Error('Update rate must be between 5 and 60 minutes'))
+
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section input[name="rateMinutes"]').setValue('1')
+    await wrapper.find('.admin-section .resume-form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('.admin-section .status').text()).toBe('Update rate must be between 5 and 60 minutes')
   })
 
   it('asks for confirmation before rebooting', async () => {

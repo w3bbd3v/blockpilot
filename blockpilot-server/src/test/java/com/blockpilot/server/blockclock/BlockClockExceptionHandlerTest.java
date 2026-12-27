@@ -40,4 +40,13 @@ class BlockClockExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isEqualTo(new ErrorResponse("Text must not be blank"));
     }
+
+    @Test
+    void handleInvalidRate_returnsBadRequestWithTheReason() {
+        ResponseEntity<ErrorResponse> response =
+            handler.handleInvalidRate(new InvalidUpdateRateException("Update rate must be between 5 and 60 minutes"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(new ErrorResponse("Update rate must be between 5 and 60 minutes"));
+    }
 }
