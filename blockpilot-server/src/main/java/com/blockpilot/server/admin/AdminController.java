@@ -1,8 +1,10 @@
 package com.blockpilot.server.admin;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
+import com.blockpilot.server.blockclock.UpdateRate;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,5 +29,11 @@ public class AdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void pauseUpdates() {
         blockClockClient.pauseUpdates();
+    }
+
+    @PostMapping("/resume")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resumeUpdates(@RequestBody ResumeRequest request) {
+        blockClockClient.resumeUpdates(new UpdateRate(request.rateMinutes()));
     }
 }

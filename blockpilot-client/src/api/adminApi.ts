@@ -7,3 +7,7 @@ export async function reboot(): Promise<void> {
 export async function pauseUpdates(): Promise<void> {
   await ensureOk(await postJson('/api/admin/pause'), 'Failed to pause updates')
 }
+
+export async function resumeUpdates(rateMinutes: number): Promise<void> {
+  await ensureOk(await postJson('/api/admin/resume', { rateMinutes }), 'Failed to resume updates')
+}
