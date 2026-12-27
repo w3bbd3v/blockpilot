@@ -97,6 +97,31 @@ describe('Display Text', () => {
   })
 })
 
+describe('Display Text cell limit', () => {
+  it('shows how many of the BlockClock\'s cells the text uses', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.text-form input').setValue('$157.05')
+
+    expect(wrapper.find('.text-form .cells').text()).toBe('6/7')
+  })
+
+  it('stops the text at the cells the BlockClock can show', async () => {
+    const wrapper = await mountApp()
+    await submitText(wrapper, 'HODL HODL')
+
+    expect(wrapper.find('.text-form input').element).toHaveProperty('value', 'HODL HO')
+    expect(wrapper.find('.text-form .cells').text()).toBe('7/7')
+    expect(displayApi.showText).toHaveBeenCalledWith('HODL HO')
+  })
+
+  it('allows a period that shares a cell', async () => {
+    const wrapper = await mountApp()
+    await submitText(wrapper, '1234.567')
+
+    expect(displayApi.showText).toHaveBeenCalledWith('1234.567')
+  })
+})
+
 describe('Data Sources', () => {
   beforeEach(() => {
     vi.mocked(dataSourceApi.listDataSources).mockResolvedValue(mockSources)
