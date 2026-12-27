@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { reboot, pauseUpdates, resumeUpdates } from '../api/adminApi'
+import { reboot, pauseUpdates, resumeUpdates, setUpdateRate } from '../api/adminApi'
 import { errorMessage } from '../errorMessage'
 
 const confirmingReboot = ref(false)
@@ -22,9 +22,9 @@ async function run(action: () => Promise<void>, done: string) {
   }
 }
 
-function resume() {
+function setRate() {
   const minutes = rateMinutes.value
-  return run(() => resumeUpdates(minutes), `Updates resumed every ${minutes} minutes.`)
+  return run(() => setUpdateRate(minutes), `Updates every ${minutes} minutes.`)
 }
 
 function askToReboot() {
@@ -53,15 +53,18 @@ function askToReboot() {
         >
           Pause updates
         </button>
-        <form class="resume-form" @submit.prevent="resume">
-          <label>
-            Every
-            <input v-model.number="rateMinutes" name="rateMinutes" type="number" min="5" max="60" step="1" required />
-            minutes
-          </label>
-          <button type="submit" :disabled="working">Resume updates</button>
-        </form>
+        <button class="resume" :disabled="working" @click="run(resumeUpdates, 'Updates resumed.')">
+          Resume updates
+        </button>
       </div>
+      <form class="actions rate-form" @submit.prevent="setRate">
+        <label>
+          Every
+          <input v-model.number="rateMinutes" name="rateMinutes" type="number" min="5" max="60" step="1" required />
+          minutes
+        </label>
+        <button type="submit" :disabled="working">Set rate</button>
+      </form>
       <div class="actions">
         <button class="reboot" :disabled="working" @click="askToReboot">Reboot BlockClock</button>
       </div>
@@ -73,8 +76,7 @@ function askToReboot() {
 
 <style scoped>
 .actions,
-.confirm,
-.resume-form {
+.confirm {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -85,7 +87,7 @@ function askToReboot() {
   margin-top: 0.5rem;
 }
 
-.resume-form input {
+.rate-form input {
   width: 4em;
 }
 </style>

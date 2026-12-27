@@ -66,7 +66,12 @@ public class HttpBlockClockClient implements BlockClockClient {
     }
 
     @Override
-    public void resumeUpdates(UpdateRate rate) {
+    public void resumeUpdates() {
+        get("/api/action/update");
+    }
+
+    @Override
+    public void setUpdateRate(UpdateRate rate) {
         get("/api/action/update?rate=" + rate.minutes());
     }
 

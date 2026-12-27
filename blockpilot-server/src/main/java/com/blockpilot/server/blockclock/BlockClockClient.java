@@ -14,5 +14,7 @@ public interface BlockClockClient {
 
     void pauseUpdates();
 
-    void resumeUpdates(UpdateRate rate);
+    void resumeUpdates();
+
+    void setUpdateRate(UpdateRate rate);
 }

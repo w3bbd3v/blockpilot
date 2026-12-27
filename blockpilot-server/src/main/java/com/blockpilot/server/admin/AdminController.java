@@ -33,7 +33,13 @@ public class AdminController {
 
     @PostMapping("/resume")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void resumeUpdates(@RequestBody ResumeRequest request) {
-        blockClockClient.resumeUpdates(new UpdateRate(request.rateMinutes()));
+    public void resumeUpdates() {
+        blockClockClient.resumeUpdates();
+    }
+
+    @PostMapping("/update-rate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setUpdateRate(@RequestBody UpdateRateRequest request) {
+        blockClockClient.setUpdateRate(new UpdateRate(request.rateMinutes()));
     }
 }

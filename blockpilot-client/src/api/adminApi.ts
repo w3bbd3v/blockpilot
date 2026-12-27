@@ -8,6 +8,10 @@ export async function pauseUpdates(): Promise<void> {
   await ensureOk(await postJson('/api/admin/pause'), 'Failed to pause updates')
 }
 
-export async function resumeUpdates(rateMinutes: number): Promise<void> {
-  await ensureOk(await postJson('/api/admin/resume', { rateMinutes }), 'Failed to resume updates')
+export async function resumeUpdates(): Promise<void> {
+  await ensureOk(await postJson('/api/admin/resume'), 'Failed to resume updates')
+}
+
+export async function setUpdateRate(rateMinutes: number): Promise<void> {
+  await ensureOk(await postJson('/api/admin/update-rate', { rateMinutes }), 'Failed to set the update rate')
 }

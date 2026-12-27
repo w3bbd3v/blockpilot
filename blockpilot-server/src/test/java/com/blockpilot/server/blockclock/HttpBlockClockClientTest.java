@@ -154,8 +154,15 @@ class HttpBlockClockClientTest {
     }
 
     @Test
-    void resumeUpdates_sendsTheRateToTheUpdateAction() throws IOException {
-        clientFor(null, "").resumeUpdates(new UpdateRate(60));
+    void resumeUpdates_sendsTheUpdateActionWithoutARate() throws IOException {
+        clientFor(null, "").resumeUpdates();
+
+        assertThat(device.requestLines()).containsExactly("GET /api/action/update HTTP/1.1");
+    }
+
+    @Test
+    void setUpdateRate_sendsTheRateToTheUpdateAction() throws IOException {
+        clientFor(null, "").setUpdateRate(new UpdateRate(60));
 
         assertThat(device.requestLines()).containsExactly("GET /api/action/update?rate=60 HTTP/1.1");
     }
