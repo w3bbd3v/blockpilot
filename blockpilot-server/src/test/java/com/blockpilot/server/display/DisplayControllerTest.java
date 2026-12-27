@@ -1,12 +1,11 @@
 package com.blockpilot.server.display;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
+import com.blockpilot.server.blockclock.DisplayText;
+import com.blockpilot.server.blockclock.InvalidDisplayTextException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -34,30 +33,28 @@ class DisplayControllerTest {
     void showText_delegatesToClientWithText() {
         controller.showText(new TextRequest("HODL"));
 
-        verify(blockClockClient).showText("HODL");
-    }
-
-    @Test
-    void showText_rejectsBlankText() {
-        assertThatThrownBy(() -> controller.showText(new TextRequest("  ")))
-            .isInstanceOfSatisfying(ResponseStatusException.class,
-                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
-
-        verifyNoInteractions(blockClockClient);
+        verify(blockClockClient).showText(new DisplayText("HODL"));
     }
 
     @Test
     void showText_allowsSpaces() {
         controller.showText(new TextRequest("A pear"));
 
-        verify(blockClockClient).showText("A pear");
+        verify(blockClockClient).showText(new DisplayText("A pear"));
+    }
+
+    @Test
+    void showText_rejectsBlankText() {
+        assertThatThrownBy(() -> controller.showText(new TextRequest("  ")))
+            .isInstanceOf(InvalidDisplayTextException.class);
+
+        verifyNoInteractions(blockClockClient);
     }
 
     @Test
     void showText_rejectsCharactersTheBlockClockCannotReceive() {
         assertThatThrownBy(() -> controller.showText(new TextRequest("A/B")))
-            .isInstanceOfSatisfying(ResponseStatusException.class,
-                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+            .isInstanceOf(InvalidDisplayTextException.class);
 
         verifyNoInteractions(blockClockClient);
     }
@@ -65,7 +62,7 @@ class DisplayControllerTest {
     @Test
     void showText_rejectsMissingText() {
         assertThatThrownBy(() -> controller.showText(new TextRequest(null)))
-            .isInstanceOf(ResponseStatusException.class);
+            .isInstanceOf(InvalidDisplayTextException.class);
 
         verifyNoInteractions(blockClockClient);
     }

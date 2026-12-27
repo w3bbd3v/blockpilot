@@ -24,14 +24,13 @@ public class DataSourceController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public DataSource create(@RequestBody CreateDataSourceRequest request) {
-        return service.create(request.name(), request.url(), request.fieldPath(),
-            request.topLabel(), request.bottomLabel(), request.currency(), request.showCents());
+    public DataSourceResponse create(@RequestBody CreateDataSourceRequest request) {
+        return DataSourceResponse.from(service.create(request));
     }
 
     @GetMapping
-    public List<DataSource> list() {
-        return service.findAll();
+    public List<DataSourceResponse> list() {
+        return service.findAll().stream().map(DataSourceResponse::from).toList();
     }
 
     @PostMapping("/{id}/display")

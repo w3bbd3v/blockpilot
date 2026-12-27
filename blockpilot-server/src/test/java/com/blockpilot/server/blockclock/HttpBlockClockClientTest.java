@@ -40,14 +40,14 @@ class HttpBlockClockClientTest {
 
     @Test
     void showText_sendsSpacesUnencodedBecauseTheDeviceShowsPathsLiterally() throws IOException {
-        clientFor(null, "").showText("A pear");
+        clientFor(null, "").showText(new DisplayText("A pear"));
 
         assertThat(device.requestLines()).containsExactly("GET /api/show/text/A pear HTTP/1.1");
     }
 
     @Test
     void showText_signsInWithDigestWhenPasswordIsSet() throws IOException {
-        clientFor("secret", "secret").showText("A pear");
+        clientFor("secret", "secret").showText(new DisplayText("A pear"));
 
         assertThat(device.requestLines()).containsExactly("GET /api/show/text/A pear HTTP/1.1");
     }
@@ -56,7 +56,7 @@ class HttpBlockClockClientTest {
     void showText_withWrongPassword_throwsBlockClockException() throws IOException {
         HttpBlockClockClient client = clientFor("secret", "wrong");
 
-        assertThatThrownBy(() -> client.showText("HODL"))
+        assertThatThrownBy(() -> client.showText(new DisplayText("HODL")))
             .isInstanceOf(BlockClockException.class)
             .hasMessageContaining("401");
     }
@@ -66,7 +66,7 @@ class HttpBlockClockClientTest {
         HttpBlockClockClient client = clientFor(null, "");
         device.respondWith(429, "{\"error\": \"Please wait 53.4 seconds\"}");
 
-        assertThatThrownBy(() -> client.showText("HODL"))
+        assertThatThrownBy(() -> client.showText(new DisplayText("HODL")))
             .isInstanceOfSatisfying(BlockClockBusyException.class,
                 e -> assertThat(e.retryAfter()).contains(Duration.ofSeconds(54)));
         assertThat(device.requestLines()).hasSize(1);
@@ -77,7 +77,7 @@ class HttpBlockClockClientTest {
         HttpBlockClockClient client = clientFor(null, "");
         device.respondWith(429, "");
 
-        assertThatThrownBy(() -> client.showText("HODL"))
+        assertThatThrownBy(() -> client.showText(new DisplayText("HODL")))
             .isInstanceOfSatisfying(BlockClockBusyException.class, e -> assertThat(e.retryAfter()).isEmpty());
     }
 
@@ -86,7 +86,7 @@ class HttpBlockClockClientTest {
         HttpBlockClockClient client = clientFor(null, "");
         device.respondWith(500, "{\"error\": \"boom\"}");
 
-        assertThatThrownBy(() -> client.showText("HODL"))
+        assertThatThrownBy(() -> client.showText(new DisplayText("HODL")))
             .isInstanceOf(BlockClockException.class)
             .isNotInstanceOf(BlockClockBusyException.class)
             .hasMessageContaining("500");
@@ -94,23 +94,23 @@ class HttpBlockClockClientTest {
 
     @Test
     void showText_addsDecorationAsQueryString() throws IOException {
-        clientFor(null, "").showText("A pear", new Decoration("FRT", null));
+        clientFor(null, "").showText(new DisplayText("A pear"), new Decoration("FRT", null));
 
         assertThat(device.requestLines()).containsExactly("GET /api/show/text/_A pear?pair=FRT HTTP/1.1");
     }
 
     @Test
     void showText_withPair_givesTheLabelAThrowawayFirstCharacter() throws IOException {
-        clientFor(null, "").showText("157.05", new Decoration("MOCK", "USD"));
+        clientFor(null, "").showText(new DisplayText("157.05"), new Decoration("MOCK", "USD"));
 
         assertThat(device.requestLines()).containsExactly("GET /api/show/text/_157.05?pair=MOCK/USD HTTP/1.1");
     }
 
     @Test
-    void showText_rejectsTextThatWouldChangeTheUrl() throws IOException {
+    void setColor_rejectsValuesThatWouldChangeTheUrl() throws IOException {
         HttpBlockClockClient client = clientFor(null, "");
 
-        assertThatThrownBy(() -> client.showText("A/B")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> client.setColor("FF/00")).isInstanceOf(IllegalArgumentException.class);
         assertThat(device.requestLines()).isEmpty();
     }
 
@@ -125,7 +125,7 @@ class HttpBlockClockClientTest {
     void showText_withoutBaseUrl_explainsWhatIsMissing() {
         var client = new HttpBlockClockClient(new BlockClockConfig().blockClockHttpClient(""), "");
 
-        assertThatThrownBy(() -> client.showText("HODL"))
+        assertThatThrownBy(() -> client.showText(new DisplayText("HODL")))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("blockclock.base-url");
     }
