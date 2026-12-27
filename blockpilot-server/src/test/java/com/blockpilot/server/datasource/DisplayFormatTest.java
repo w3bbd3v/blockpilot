@@ -80,4 +80,19 @@ class DisplayFormatTest {
     void rejectsCurrencyThatIsNotOneSafeCharacter(String currency) {
         assertThatThrownBy(() -> DisplayFormat.of(null, null, currency, false)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void textLongerThanTheDisplay_isRejected() {
+        assertThatThrownBy(() -> DisplayFormat.PLAIN.render("A long label")).isInstanceOf(InvalidDisplayTextException.class);
+    }
+
+    @Test
+    void textMustFitBesideTheLabel() {
+        assertThatThrownBy(() -> LABELLED.render("Bitcoin")).isInstanceOf(InvalidDisplayTextException.class);
+    }
+
+    @Test
+    void numberTooBigToFit_isRejected() {
+        assertThatThrownBy(() -> PRICE.render("1234567")).isInstanceOf(InvalidDisplayTextException.class);
+    }
 }

@@ -130,6 +130,16 @@ class DataSourceServiceTest {
     }
 
     @Test
+    void fetchAndDisplay_textTooLongForTheClock_throwsUnusableValue() {
+        DataSource source = given(source(DisplayFormat.of("MOCK", null, null, false)), "Bitcoin");
+
+        assertThatThrownBy(() -> service.fetchAndDisplay(source.id()))
+            .isInstanceOf(UnusableRemoteValueException.class)
+            .hasMessage("\"Bitcoin\" can't be shown on the BlockClock. Text must fit the 6 cells left beside the label");
+        verifyNoInteractions(blockClockClient);
+    }
+
+    @Test
     void fetchAndDisplay_remoteFailure_doesNotTouchTheClock() {
         DataSource source = source(DisplayFormat.PLAIN);
         when(repository.findById(source.id())).thenReturn(Optional.of(source));
