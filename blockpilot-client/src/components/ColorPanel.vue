@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { setColor } from '../api/displayApi'
+import { setColor, flashLights } from '../api/displayApi'
 import { useLightsRateLimit } from '../rateLimits'
 
 const presets = [
@@ -24,6 +24,17 @@ async function send(hex: string) {
     lights.showError(e, status)
   }
 }
+
+async function flash() {
+  status.value = ''
+  try {
+    status.value = (await flashLights())
+      ? 'Flashed the lights.'
+      : 'Flashing is off on the BlockClock. Turn on "Flash Lights When Changing" in its settings.'
+  } catch (e) {
+    lights.showError(e, status)
+  }
+}
 </script>
 
 <template>
@@ -39,6 +50,7 @@ async function send(hex: string) {
     <div class="custom">
       <input type="color" v-model="pickedColor" />
       <button :disabled="lights.busy.value" @click="send(pickedColor.replace('#', ''))">Set</button>
+      <button class="flash" :disabled="lights.busy.value" @click="flash">Flash</button>
     </div>
 
     <p v-if="status" class="status" role="status">{{ status }}</p>

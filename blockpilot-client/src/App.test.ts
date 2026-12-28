@@ -20,6 +20,7 @@ const mockSources: dataSourceApi.DataSource[] = [
 
 beforeEach(() => {
   vi.mocked(displayApi.setColor).mockResolvedValue(undefined)
+  vi.mocked(displayApi.flashLights).mockResolvedValue(true)
   vi.mocked(displayApi.showText).mockResolvedValue(undefined)
   vi.mocked(dataSourceApi.listDataSources).mockResolvedValue([])
   vi.mocked(dataSourceApi.displayDataSource).mockResolvedValue(undefined)
@@ -76,6 +77,41 @@ describe('Display Color', () => {
     await flushPromises()
 
     expect(wrapper.find('.color-section .status').text()).toBe('Network error')
+  })
+
+  it('flashes the lights', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.color-section .flash').trigger('click')
+    await flushPromises()
+
+    expect(displayApi.flashLights).toHaveBeenCalledOnce()
+    expect(wrapper.find('.color-section .status').text()).toBe('Flashed the lights.')
+  })
+
+  it('explains how to turn flashing on when it is off on the BlockClock', async () => {
+    vi.mocked(displayApi.flashLights).mockResolvedValue(false)
+
+    const wrapper = await mountApp()
+    await wrapper.find('.color-section .flash').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.color-section .status').text())
+      .toBe('Flashing is off on the BlockClock. Turn on "Flash Lights When Changing" in its settings.')
+  })
+
+  it('disables flashing while the lights are rate limited', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    vi.mocked(displayApi.flashLights).mockRejectedValue(new BlockClockBusyError(5))
+
+    const wrapper = await mountApp()
+    await wrapper.find('.color-section .flash').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.color-section .status').text()).toBe('The BlockClock is busy. Try again in 5 seconds.')
+    expect(wrapper.find('.color-section .flash').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.presets button').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.text-form button').attributes('disabled')).toBeUndefined()
+    vi.useRealTimers()
   })
 })
 
