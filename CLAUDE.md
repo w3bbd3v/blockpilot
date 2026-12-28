@@ -55,6 +55,7 @@ Verified against a BLOCKCLOCK mini on firmware 1.2.3; not all of this is in the 
 - **Paths are shown literally:** the device decodes nothing, so `%20` or `+` appear as characters. Text must be sent unencoded, with raw spaces in the request path (see `HttpBlockClockClient` and `BlockClockText`).
 - **Picking tags:** a failed `/api/pick/<tag>` (404) still counts against the rate limit and leaves `-------` on the display until another tag is picked. Only pick tags listed by `/api/status`.
 - **No uploaded values:** `/api/set` and `/api/set/raw` return 404.
+- **Undocumented images:** besides the eight in the docs, `comma` and `dot` work with `/api/image/{0..6}/{name}` (found with `scripts/find-blockclock-images.sh`).
 - **Power down is one-way:** `/api/action/powerdown` replies `{"action": "powerdown", "status": "Done/will do"}`, then the API is gone. There is no power-up API; the clock must be switched on by hand.
 - **7 cells:** a `.` is drawn in the same cell as the character before it (`1234.567` fits). `DisplayText` (server) and `displayCells.ts` (client) enforce this; a pair label leaves 6. Not yet checked on the device: whether `,` or `:` share a cell, and what it does with longer text.
 - **Numbers:** `/api/show/number` truncates to a whole number (`248.80` shows `248`), so values with decimals are sent as text, which is left-aligned.

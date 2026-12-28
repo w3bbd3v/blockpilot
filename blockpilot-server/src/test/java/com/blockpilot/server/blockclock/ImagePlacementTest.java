@@ -40,6 +40,6 @@ class ImagePlacementTest {
     void unknownImageNamesListTheBuiltInOnes() {
         assertThatThrownBy(() -> BlockClockImage.fromApiName("Bitcoin"))
             .isInstanceOf(InvalidImageException.class)
-            .hasMessage("Image must be one of bitcoin, litecoin, bar, od_wordmark, register, honey, yellow_stars, yellow_1");
+            .hasMessage("Image must be one of bitcoin, litecoin, bar, od_wordmark, register, honey, yellow_stars, yellow_1, comma, dot");
     }
 }

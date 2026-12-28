@@ -1,4 +1,7 @@
-/** The images built into the BlockClock firmware, by the name its API uses. */
+/**
+ * The images built into the BlockClock firmware, by the name its API uses. `comma` and `dot`
+ * work on firmware 1.2.3 but aren't in the API docs.
+ */
 export const BLOCKCLOCK_IMAGES = [
   { name: 'bitcoin', label: 'Bitcoin' },
   { name: 'litecoin', label: 'Litecoin' },
@@ -8,6 +11,8 @@ export const BLOCKCLOCK_IMAGES = [
   { name: 'honey', label: 'Honey badger' },
   { name: 'yellow_stars', label: 'Yellow stars' },
   { name: 'yellow_1', label: 'Yellow 1' },
+  { name: 'comma', label: 'Comma' },
+  { name: 'dot', label: 'Dot' },
 ] as const
 
 export type BlockClockImageName = (typeof BLOCKCLOCK_IMAGES)[number]['name']

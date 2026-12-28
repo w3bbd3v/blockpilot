@@ -172,7 +172,7 @@ describe('Display Image', () => {
 
     const cells = wrapper.findAll('.image-form select[name="position"] option')
     expect(cells.map((c) => c.text())).toEqual(['1 (left)', '2', '3', '4', '5', '6', '7 (right)'])
-    expect(wrapper.findAll('.image-form select[name="image"] option')).toHaveLength(8)
+    expect(wrapper.findAll('.image-form select[name="image"] option')).toHaveLength(10)
   })
 
   it('shows the chosen image in the chosen cell', async () => {
@@ -184,6 +184,17 @@ describe('Display Image', () => {
 
     expect(displayApi.showImage).toHaveBeenCalledWith(5, 'od_wordmark')
     expect(wrapper.find('.image-section .status').text()).toBe('Showing Opendime wordmark in cell 6')
+  })
+
+  it('offers the undocumented comma and dot images', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.image-form select[name="image"]').setValue('dot')
+    await wrapper.find('.image-form').trigger('submit')
+    await flushPromises()
+
+    expect(displayApi.showImage).toHaveBeenCalledWith(0, 'dot')
+    expect(wrapper.find('.image-section .status').text()).toBe('Showing Dot in cell 1')
+    expect(wrapper.find('.image-form select[name="image"] option[value="comma"]').text()).toBe('Comma')
   })
 
   it('shares the display rate limit with text', async () => {
