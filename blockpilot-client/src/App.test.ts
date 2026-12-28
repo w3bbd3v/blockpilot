@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.mocked(displayApi.setColor).mockResolvedValue(undefined)
   vi.mocked(displayApi.flashLights).mockResolvedValue(true)
   vi.mocked(displayApi.showText).mockResolvedValue(undefined)
+  vi.mocked(displayApi.showImage).mockResolvedValue(undefined)
   vi.mocked(dataSourceApi.listDataSources).mockResolvedValue([])
   vi.mocked(dataSourceApi.displayDataSource).mockResolvedValue(undefined)
   vi.mocked(adminApi.reboot).mockResolvedValue(undefined)
@@ -162,6 +163,42 @@ describe('Display Text cell limit', () => {
     await submitText(wrapper, '1234.567')
 
     expect(displayApi.showText).toHaveBeenCalledWith('1234.567')
+  })
+})
+
+describe('Display Image', () => {
+  it('offers every cell and built-in image', async () => {
+    const wrapper = await mountApp()
+
+    const cells = wrapper.findAll('.image-form select[name="position"] option')
+    expect(cells.map((c) => c.text())).toEqual(['1 (left)', '2', '3', '4', '5', '6', '7 (right)'])
+    expect(wrapper.findAll('.image-form select[name="image"] option')).toHaveLength(8)
+  })
+
+  it('shows the chosen image in the chosen cell', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.image-form select[name="position"]').setValue(5)
+    await wrapper.find('.image-form select[name="image"]').setValue('od_wordmark')
+    await wrapper.find('.image-form').trigger('submit')
+    await flushPromises()
+
+    expect(displayApi.showImage).toHaveBeenCalledWith(5, 'od_wordmark')
+    expect(wrapper.find('.image-section .status').text()).toBe('Showing Opendime wordmark in cell 6')
+  })
+
+  it('shares the display rate limit with text', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    vi.mocked(displayApi.showImage).mockRejectedValue(new BlockClockBusyError(4))
+
+    const wrapper = await mountApp()
+    await wrapper.find('.image-form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('.image-section .status').text()).toBe('The BlockClock is busy. Try again in 4 seconds.')
+    expect(wrapper.find('.image-form button').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.text-form button').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.presets button').attributes('disabled')).toBeUndefined()
+    vi.useRealTimers()
   })
 })
 

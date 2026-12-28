@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { setColor, flashLights, showText } from './displayApi'
+import { setColor, flashLights, showText, showImage } from './displayApi'
 import { BlockClockBusyError, busyMessage } from './http'
 
 function jsonResponse(body: unknown, status: number) {
@@ -128,5 +128,29 @@ describe('flashLights', () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
 
     await expect(flashLights()).rejects.toThrow('Failed to flash the lights: 500')
+  })
+})
+
+describe('showImage', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('POSTs the position and image to /api/display/image', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }))
+
+    await showImage(3, 'bitcoin')
+
+    expect(fetch).toHaveBeenCalledWith('/api/display/image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ position: 3, image: 'bitcoin' }),
+    })
+  })
+
+  it('throws BlockClockBusyError when the BlockClock is rate limiting', async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({ message: 'busy', retryAfterSeconds: 40 }, 429))
+
+    await expect(showImage(3, 'bitcoin')).rejects.toBeInstanceOf(BlockClockBusyError)
   })
 })

@@ -61,6 +61,11 @@ public class HttpBlockClockClient implements BlockClockClient {
     }
 
     @Override
+    public void showImage(ImagePlacement placement) {
+        get("/api/image/" + placement.position() + "/" + placement.image().apiName());
+    }
+
+    @Override
     public void reboot() {
         get("/api/action/reboot");
     }

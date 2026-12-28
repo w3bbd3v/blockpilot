@@ -12,6 +12,8 @@ public interface BlockClockClient {
 
     void showText(DisplayText text, Decoration decoration);
 
+    void showImage(ImagePlacement placement);
+
     void reboot();
 
     /** There is no power-up API: the BlockClock must then be switched on by hand. */
