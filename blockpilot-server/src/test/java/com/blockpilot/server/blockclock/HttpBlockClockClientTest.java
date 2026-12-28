@@ -190,4 +190,11 @@ class HttpBlockClockClientTest {
 
         assertThat(client.flashLights()).isEqualTo(FlashResult.DISABLED);
     }
+
+    @Test
+    void showImage_sendsThePositionAndImageName() throws IOException {
+        clientFor(null, "").showImage(new ImagePlacement(5, BlockClockImage.OD_WORDMARK));
+
+        assertThat(device.requestLines()).containsExactly("GET /api/image/5/od_wordmark HTTP/1.1");
+    }
 }

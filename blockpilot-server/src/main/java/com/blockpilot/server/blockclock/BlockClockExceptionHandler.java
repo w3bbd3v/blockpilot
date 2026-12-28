@@ -28,6 +28,11 @@ class BlockClockExceptionHandler {
         return ResponseEntity.badRequest().body(new ErrorResponse(exception.getMessage()));
     }
 
+    @ExceptionHandler(InvalidImageException.class)
+    ResponseEntity<ErrorResponse> handleInvalidImage(InvalidImageException exception) {
+        return ResponseEntity.badRequest().body(new ErrorResponse(exception.getMessage()));
+    }
+
     private static String busyMessage(Long seconds) {
         if (seconds == null) {
             return "The BlockClock is busy. Try again in a moment.";

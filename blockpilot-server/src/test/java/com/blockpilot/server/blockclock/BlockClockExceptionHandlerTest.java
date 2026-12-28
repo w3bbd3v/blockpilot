@@ -49,4 +49,13 @@ class BlockClockExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isEqualTo(new ErrorResponse("Update rate must be between 5 and 60 minutes"));
     }
+
+    @Test
+    void handleInvalidImage_returnsBadRequestWithTheReason() {
+        ResponseEntity<ErrorResponse> response =
+            handler.handleInvalidImage(new InvalidImageException("Position must be between 0 and 6"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(new ErrorResponse("Position must be between 0 and 6"));
+    }
 }

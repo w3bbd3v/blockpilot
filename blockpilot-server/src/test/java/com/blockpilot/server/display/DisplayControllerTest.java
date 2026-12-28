@@ -1,8 +1,11 @@
 package com.blockpilot.server.display;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
+import com.blockpilot.server.blockclock.BlockClockImage;
 import com.blockpilot.server.blockclock.DisplayText;
 import com.blockpilot.server.blockclock.FlashResult;
+import com.blockpilot.server.blockclock.ImagePlacement;
+import com.blockpilot.server.blockclock.InvalidImageException;
 import com.blockpilot.server.blockclock.InvalidDisplayTextException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -91,5 +94,30 @@ class DisplayControllerTest {
         when(blockClockClient.flashLights()).thenReturn(FlashResult.DISABLED);
 
         assertThat(controller.flashLights()).isEqualTo(new FlashResponse(false));
+    }
+
+    @Test
+    void showImage_placesTheImageInTheCell() {
+        controller.showImage(new ImageRequest(3, "bitcoin"));
+
+        verify(blockClockClient).showImage(new ImagePlacement(3, BlockClockImage.BITCOIN));
+    }
+
+    @Test
+    void showImage_rejectsAnImageTheBlockClockDoesNotHave() {
+        assertThatThrownBy(() -> controller.showImage(new ImageRequest(3, "dogecoin")))
+            .isInstanceOf(InvalidImageException.class)
+            .hasMessageContaining("bitcoin, litecoin");
+
+        verifyNoInteractions(blockClockClient);
+    }
+
+    @Test
+    void showImage_rejectsAPositionOffTheDisplay() {
+        assertThatThrownBy(() -> controller.showImage(new ImageRequest(7, "bitcoin")))
+            .isInstanceOf(InvalidImageException.class)
+            .hasMessage("Position must be between 0 and 6");
+
+        verifyNoInteractions(blockClockClient);
     }
 }
