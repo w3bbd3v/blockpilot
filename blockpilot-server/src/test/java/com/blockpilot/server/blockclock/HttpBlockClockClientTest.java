@@ -173,4 +173,21 @@ class HttpBlockClockClientTest {
 
         assertThat(device.requestLines()).containsExactly("GET /api/action/powerdown HTTP/1.1");
     }
+
+    @Test
+    void flashLights_whenTheLightsFlash_reportsFlashed() throws IOException {
+        HttpBlockClockClient client = clientFor(null, "");
+        device.respondWith(200, "{\"status\": \"Flashed some lights\"}");
+
+        assertThat(client.flashLights()).isEqualTo(FlashResult.FLASHED);
+        assertThat(device.requestLines()).containsExactly("GET /api/lights/flash HTTP/1.1");
+    }
+
+    @Test
+    void flashLights_whenFlashingIsOffOnTheBlockClock_reportsDisabled() throws IOException {
+        HttpBlockClockClient client = clientFor(null, "");
+        device.respondWith(200, "{\"status\": \"Flashing disabled\"}");
+
+        assertThat(client.flashLights()).isEqualTo(FlashResult.DISABLED);
+    }
 }

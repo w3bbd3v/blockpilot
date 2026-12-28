@@ -2,14 +2,17 @@ package com.blockpilot.server.display;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
 import com.blockpilot.server.blockclock.DisplayText;
+import com.blockpilot.server.blockclock.FlashResult;
 import com.blockpilot.server.blockclock.InvalidDisplayTextException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 class DisplayControllerTest {
 
@@ -74,5 +77,19 @@ class DisplayControllerTest {
             .hasMessage("Text must fit the BlockClock's 7 cells");
 
         verifyNoInteractions(blockClockClient);
+    }
+
+    @Test
+    void flashLights_reportsThatTheLightsFlashed() {
+        when(blockClockClient.flashLights()).thenReturn(FlashResult.FLASHED);
+
+        assertThat(controller.flashLights()).isEqualTo(new FlashResponse(true));
+    }
+
+    @Test
+    void flashLights_reportsWhenFlashingIsTurnedOffOnTheBlockClock() {
+        when(blockClockClient.flashLights()).thenReturn(FlashResult.DISABLED);
+
+        assertThat(controller.flashLights()).isEqualTo(new FlashResponse(false));
     }
 }

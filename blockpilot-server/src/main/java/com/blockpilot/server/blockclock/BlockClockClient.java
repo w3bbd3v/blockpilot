@@ -4,6 +4,8 @@ public interface BlockClockClient {
 
     void setColor(String rgbHex);
 
+    FlashResult flashLights();
+
     default void showText(DisplayText text) {
         showText(text, Decoration.NONE);
     }

@@ -49,6 +49,11 @@ public class HttpBlockClockClient implements BlockClockClient {
     }
 
     @Override
+    public FlashResult flashLights() {
+        return FlashResult.fromBody(get("/api/lights/flash"));
+    }
+
+    @Override
     public void showText(DisplayText text, Decoration decoration) {
         text.requireFits(decoration);
         String shown = decoration.hasPair() ? PAIR_PLACEHOLDER + text.value() : text.value();
@@ -80,16 +85,16 @@ public class HttpBlockClockClient implements BlockClockClient {
         get("/api/action/update?rate=" + rate.minutes());
     }
 
-    private void get(String path) {
+    private String get(String path) {
         if (device == null) {
             throw new IllegalStateException("blockclock.base-url is not set");
         }
         try {
-            httpClient.execute(device, new BasicClassicHttpRequest("GET", device, path), response -> {
+            return httpClient.execute(device, new BasicClassicHttpRequest("GET", device, path), response -> {
                 String body = body(response);
                 log.debug("GET \"{}\" -> {} {}", path, response.getCode(), body);
                 checkStatus(response.getCode(), body, path);
-                return null;
+                return body;
             });
         } catch (IOException e) {
             throw new BlockClockException("Could not reach the BlockClock at " + device.toURI(), e);

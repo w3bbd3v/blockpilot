@@ -2,6 +2,7 @@ package com.blockpilot.server.display;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
 import com.blockpilot.server.blockclock.DisplayText;
+import com.blockpilot.server.blockclock.FlashResult;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -23,6 +24,11 @@ public class DisplayController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void setColor(@RequestBody ColorRequest request) {
         blockClockClient.setColor(request.color());
+    }
+
+    @PostMapping("/flash")
+    public FlashResponse flashLights() {
+        return new FlashResponse(blockClockClient.flashLights() == FlashResult.FLASHED);
     }
 
     @PostMapping("/text")
