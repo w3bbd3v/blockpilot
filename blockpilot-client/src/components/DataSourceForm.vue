@@ -15,6 +15,7 @@ const blankSource = () => ({
   bottomLabel: '',
   currency: '',
   showCents: false,
+  smallCents: false,
 })
 
 const form = reactive(blankSource())
@@ -42,7 +43,11 @@ async function submit() {
       <input v-model="form.currency" name="currency" maxlength="1" placeholder="Currency, e.g. $" aria-label="Currency" />
     </fieldset>
     <label class="cents">
-      <input v-model="form.showCents" name="showCents" type="checkbox" />
+      <input v-model="form.smallCents" name="smallCents" type="checkbox" />
+      Small cents in the last cell, like the clock's own prices
+    </label>
+    <label class="cents">
+      <input v-model="form.showCents" name="showCents" type="checkbox" :disabled="form.smallCents" />
       Always show cents
     </label>
     <button type="submit">Add</button>

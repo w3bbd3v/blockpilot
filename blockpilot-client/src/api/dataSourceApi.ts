@@ -12,6 +12,8 @@ export interface DataSource extends DataSourceLabels {
   url: string
   fieldPath: string
   showCents?: boolean
+  /** Cents drawn small at the top of the last cell, like the BlockClock's own prices. */
+  smallCents?: boolean
 }
 
 export type NewDataSource = Omit<DataSource, 'id'>
