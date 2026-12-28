@@ -1,8 +1,8 @@
 package com.blockpilot.server.datasource;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
-import com.blockpilot.server.blockclock.DisplayText;
 import com.blockpilot.server.blockclock.InvalidDisplayTextException;
+import com.blockpilot.server.blockclock.OverUnderText;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -42,10 +42,14 @@ public class DataSourceService {
     public void fetchAndDisplay(UUID id) {
         DataSource source = repository.findById(id).orElseThrow(() -> new DataSourceNotFoundException(id));
         String value = reader.read(source);
-        blockClockClient.showText(render(source.format(), value), source.format().decoration());
+        RenderedValue rendered = render(source.format(), value);
+        blockClockClient.showText(rendered.text(), source.format().decoration());
+        if (rendered.hasSmallCents()) {
+            blockClockClient.showOverUnder(new OverUnderText(OverUnderText.LAST_POSITION, rendered.smallCents(), ""));
+        }
     }
 
-    private static DisplayText render(DisplayFormat format, String value) {
+    private static RenderedValue render(DisplayFormat format, String value) {
         try {
             return format.render(value);
         } catch (InvalidDisplayTextException e) {
@@ -56,7 +60,8 @@ public class DataSourceService {
 
     private static DisplayFormat toDisplayFormat(CreateDataSourceRequest request) {
         try {
-            return DisplayFormat.of(request.topLabel(), request.bottomLabel(), request.currency(), request.showCents());
+            return DisplayFormat.of(request.topLabel(), request.bottomLabel(), request.currency(),
+                request.showCents(), request.smallCents());
         } catch (IllegalArgumentException e) {
             throw new InvalidDataSourceException(e.getMessage(), e);
         }

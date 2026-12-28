@@ -4,6 +4,7 @@ import com.blockpilot.server.blockclock.BlockClockBusyException;
 import com.blockpilot.server.blockclock.BlockClockClient;
 import com.blockpilot.server.blockclock.Decoration;
 import com.blockpilot.server.blockclock.DisplayText;
+import com.blockpilot.server.blockclock.OverUnderText;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -43,13 +45,13 @@ class DataSourceServiceTest {
     @Test
     void create_savesANormalizedDataSourceWithAGeneratedId() {
         DataSource result = service.create(
-            new CreateDataSourceRequest(" Mock ", " https://finnhub.io/api/v1/quote?symbol=MOCK ", " c ", "mock", "usd", " $ ", true));
+            new CreateDataSourceRequest(" Mock ", " https://finnhub.io/api/v1/quote?symbol=MOCK ", " c ", "mock", "usd", " $ ", true, true));
 
         assertThat(result.id()).isNotNull();
         assertThat(result.name()).isEqualTo("Mock");
         assertThat(result.url()).isEqualTo("https://finnhub.io/api/v1/quote?symbol=MOCK");
         assertThat(result.fieldPath()).isEqualTo("c");
-        assertThat(result.format()).isEqualTo(DisplayFormat.of("MOCK", "USD", "$", true));
+        assertThat(result.format()).isEqualTo(DisplayFormat.of("MOCK", "USD", "$", true, true));
         verify(repository).save(result);
     }
 
@@ -75,13 +77,13 @@ class DataSourceServiceTest {
 
     @Test
     void create_rejectsLabelsTheBlockClockCannotDraw() {
-        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "STOCK", null, null, false));
-        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", null, "SHR", null, false));
+        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "STOCK", null, null, false, false));
+        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", null, "SHR", null, false, false));
     }
 
     @Test
     void create_rejectsCurrencyThatIsNotOneCharacter() {
-        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "MOCK", null, "USD", false));
+        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "MOCK", null, "USD", false, false));
     }
 
     @Test
@@ -94,7 +96,7 @@ class DataSourceServiceTest {
 
     @Test
     void fetchAndDisplay_showsTheFormattedValueWithItsLabels() {
-        DataSource source = given(source(DisplayFormat.of("MOCK", "USD", "$", true)), "157.05");
+        DataSource source = given(source(DisplayFormat.of("MOCK", "USD", "$", true, false)), "157.05");
 
         service.fetchAndDisplay(source.id());
 
@@ -108,6 +110,26 @@ class DataSourceServiceTest {
         service.fetchAndDisplay(source.id());
 
         verify(blockClockClient).showText(new DisplayText("A pear"), Decoration.NONE);
+    }
+
+    @Test
+    void fetchAndDisplay_withSmallCents_sendsTheCentsAfterThePrice() {
+        DataSource source = given(source(DisplayFormat.of("MOCK", "USD", "$", false, true)), "1557.9");
+
+        service.fetchAndDisplay(source.id());
+
+        var order = inOrder(blockClockClient);
+        order.verify(blockClockClient).showText(new DisplayText("$1557"), new Decoration("MOCK", "USD"));
+        order.verify(blockClockClient).showOverUnder(new OverUnderText(6, ".90", ""));
+    }
+
+    @Test
+    void fetchAndDisplay_withoutSmallCents_leavesTheLastCellAlone() {
+        DataSource source = given(source(DisplayFormat.of("MOCK", "USD", "$", true, false)), "157.05");
+
+        service.fetchAndDisplay(source.id());
+
+        verify(blockClockClient, never()).showOverUnder(any());
     }
 
     @Test
@@ -131,7 +153,7 @@ class DataSourceServiceTest {
 
     @Test
     void fetchAndDisplay_textTooLongForTheClock_throwsUnusableValue() {
-        DataSource source = given(source(DisplayFormat.of("MOCK", null, null, false)), "Bitcoin");
+        DataSource source = given(source(DisplayFormat.of("MOCK", null, null, false, false)), "Bitcoin");
 
         assertThatThrownBy(() -> service.fetchAndDisplay(source.id()))
             .isInstanceOf(UnusableRemoteValueException.class)
@@ -169,7 +191,7 @@ class DataSourceServiceTest {
     }
 
     private static CreateDataSourceRequest request(String name, String url, String fieldPath) {
-        return new CreateDataSourceRequest(name, url, fieldPath, null, null, null, false);
+        return new CreateDataSourceRequest(name, url, fieldPath, null, null, null, false, false);
     }
 
     private void assertInvalid(CreateDataSourceRequest request) {

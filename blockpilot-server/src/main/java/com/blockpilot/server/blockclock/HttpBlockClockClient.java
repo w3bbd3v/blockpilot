@@ -66,6 +66,11 @@ public class HttpBlockClockClient implements BlockClockClient {
     }
 
     @Override
+    public void showOverUnder(OverUnderText text) {
+        get("/api/ou_text/" + text.position() + "/" + text.over() + "/" + text.under());
+    }
+
+    @Override
     public void reboot() {
         get("/api/action/reboot");
     }

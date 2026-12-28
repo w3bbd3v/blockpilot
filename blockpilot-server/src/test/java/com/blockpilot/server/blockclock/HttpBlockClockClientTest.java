@@ -197,4 +197,11 @@ class HttpBlockClockClientTest {
 
         assertThat(device.requestLines()).containsExactly("GET /api/image/5/od_wordmark HTTP/1.1");
     }
+
+    @Test
+    void showOverUnder_sendsAnEmptyUnderPartAsATrailingSlash() throws IOException {
+        clientFor(null, "").showOverUnder(new OverUnderText(6, ".90", ""));
+
+        assertThat(device.requestLines()).containsExactly("GET /api/ou_text/6/.90/ HTTP/1.1");
+    }
 }
