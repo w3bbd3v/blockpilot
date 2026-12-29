@@ -28,6 +28,7 @@ const mockSources: dataSourceApi.DataSource[] = [
 const marketPrice: displayApi.BlockClockStatus = {
   version: '1.2.3', showing: 'cm.markets.price', label: 'Market price of Bitcoin',
   cells: ['/BTC/USD', '$', '4', '8', '1', '9', '0'], error: false, menuActive: false,
+  tags: ['cm.markets.price', 'coinbase.ETH-USD.spot'],
 }
 
 beforeEach(() => {
@@ -36,6 +37,9 @@ beforeEach(() => {
   vi.mocked(displayApi.flashLights).mockResolvedValue(true)
   vi.mocked(displayApi.showText).mockResolvedValue(undefined)
   vi.mocked(displayApi.showImage).mockResolvedValue(undefined)
+  vi.mocked(displayApi.pickTag).mockResolvedValue(undefined)
+  vi.mocked(displayApi.pickNext).mockResolvedValue(undefined)
+  vi.mocked(displayApi.redraw).mockResolvedValue(undefined)
   vi.mocked(dataSourceApi.listDataSources).mockResolvedValue([])
   vi.mocked(dataSourceApi.displayDataSource).mockResolvedValue(undefined)
   vi.mocked(adminApi.reboot).mockResolvedValue(undefined)
@@ -443,6 +447,78 @@ describe('Data Sources', () => {
     await flushPromises()
 
     expect(wrapper.find('.sources-section .status').text()).toBe('Field path not found in response: bitcoin.usd')
+  })
+})
+
+describe('BlockClock Data', () => {
+  it('lists the clock\'s own data tags, starting with the one it is showing', async () => {
+    const wrapper = await mountApp()
+
+    const options = wrapper.findAll('.clock-data-section option')
+    expect(options.map((o) => o.text())).toEqual(['cm.markets.price (showing)', 'coinbase.ETH-USD.spot'])
+    expect((wrapper.find('.clock-data-section select').element as HTMLSelectElement).value).toBe('cm.markets.price')
+  })
+
+  it('shows the chosen tag, then reads what the clock is showing', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.clock-data-section select').setValue('coinbase.ETH-USD.spot')
+    await wrapper.find('.clock-data-form').trigger('submit')
+    await flushPromises()
+
+    expect(displayApi.pickTag).toHaveBeenCalledWith('coinbase.ETH-USD.spot')
+    expect(wrapper.find('.clock-data-section .status').text()).toBe('Showing coinbase.ETH-USD.spot')
+    expect(displayApi.getStatus).toHaveBeenCalledTimes(2)
+  })
+
+  it('moves on to the next tag', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.clock-data-section .next').trigger('click')
+    await flushPromises()
+
+    expect(displayApi.pickNext).toHaveBeenCalledOnce()
+    expect(wrapper.find('.clock-data-section .status').text()).toBe('Showing the next data tag')
+    expect(displayApi.getStatus).toHaveBeenCalledTimes(2)
+  })
+
+  it('redraws the current tag', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.clock-data-section .redraw').trigger('click')
+    await flushPromises()
+
+    expect(displayApi.redraw).toHaveBeenCalledOnce()
+    expect(wrapper.find('.clock-data-section .status').text()).toBe('Redrawing the current data tag')
+  })
+
+  it('says so when the clock lists no tags', async () => {
+    vi.mocked(displayApi.getStatus).mockResolvedValue({ ...marketPrice, tags: [] })
+
+    const wrapper = await mountApp()
+
+    expect(wrapper.find('.clock-data-form').exists()).toBe(false)
+    expect(wrapper.find('.clock-data-section .no-tags').text()).toBe("The BlockClock hasn't listed any data tags.")
+    expect(wrapper.find('.clock-data-section .next').attributes('disabled')).toBeUndefined()
+  })
+
+  it('shares the display countdown with text updates', async () => {
+    vi.mocked(displayApi.pickNext).mockRejectedValue(new BlockClockBusyError(30))
+
+    const wrapper = await mountApp()
+    await wrapper.find('.clock-data-section .next').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.clock-data-section .status').text()).toBe('The BlockClock is busy. Try again in 30 seconds.')
+    expect(wrapper.find('.clock-data-section .redraw').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.text-form button').attributes('disabled')).toBeDefined()
+  })
+
+  it('shows why a pick failed', async () => {
+    vi.mocked(displayApi.pickTag).mockRejectedValue(new Error("The BlockClock doesn't list the data tag cm.markets.price"))
+
+    const wrapper = await mountApp()
+    await wrapper.find('.clock-data-form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('.clock-data-section .status').text()).toBe("The BlockClock doesn't list the data tag cm.markets.price")
   })
 })
 

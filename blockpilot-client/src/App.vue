@@ -6,6 +6,7 @@ import ColorPanel from './components/ColorPanel.vue'
 import TextPanel from './components/TextPanel.vue'
 import ImagePanel from './components/ImagePanel.vue'
 import DataSourcesPanel from './components/DataSourcesPanel.vue'
+import ClockDataPanel from './components/ClockDataPanel.vue'
 import AdminPanel from './components/AdminPanel.vue'
 
 provideRateLimits()
@@ -20,6 +21,7 @@ provideDisplayStatus()
     <TextPanel />
     <ImagePanel />
     <DataSourcesPanel />
+    <ClockDataPanel />
     <AdminPanel />
   </main>
 </template>
