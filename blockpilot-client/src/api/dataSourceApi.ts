@@ -6,18 +6,26 @@ import { getJson, postJson, ensureOk } from './http'
  */
 export type CentsStyle = 'TRIM' | 'ALWAYS' | 'SMALL'
 
-export interface DataSourceLabels {
+/** Each cents style's choice in the form and its short summary in the list of sources. */
+export const CENTS_STYLES: readonly { value: CentsStyle, label: string, summary: string }[] = [
+  { value: 'TRIM', label: 'Only when not zero (157.1)', summary: 'cents when not zero' },
+  { value: 'ALWAYS', label: 'Always (157.10)', summary: 'always cents' },
+  { value: 'SMALL', label: "Small in the last cell, like the clock's own prices", summary: 'small cents' },
+]
+
+/** How a data source's value is shown on the BlockClock. */
+export interface DataSourceFormat {
   topLabel?: string | null
   bottomLabel?: string | null
   currency?: string | null
+  cents?: CentsStyle
 }
 
-export interface DataSource extends DataSourceLabels {
+export interface DataSource extends DataSourceFormat {
   id: string
   name: string
   url: string
   fieldPath: string
-  cents?: CentsStyle
 }
 
 export type NewDataSource = Omit<DataSource, 'id'>
@@ -38,7 +46,10 @@ export async function displayDataSource(id: string): Promise<void> {
   await ensureOk(await postJson(`/api/data-sources/${id}/display`), 'Failed to display data source')
 }
 
-export function describeLabels({ topLabel, bottomLabel, currency }: DataSourceLabels): string {
+/** A one-line summary such as "MOCK/USD $ · small cents". Sources saved without cents use the server's TRIM. */
+export function describeFormat({ topLabel, bottomLabel, currency, cents = 'TRIM' }: DataSourceFormat): string {
   const pair = [topLabel, bottomLabel].filter(Boolean).join('/')
-  return [pair, currency].filter(Boolean).join(' ')
+  const labels = [pair, currency].filter(Boolean).join(' ')
+  const centsSummary = CENTS_STYLES.find((style) => style.value === cents)!.summary
+  return [labels, centsSummary].filter(Boolean).join(' · ')
 }

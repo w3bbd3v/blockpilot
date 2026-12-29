@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
-import type { CentsStyle, NewDataSource } from '../api/dataSourceApi'
+import { CENTS_STYLES, type CentsStyle, type NewDataSource } from '../api/dataSourceApi'
 
 const props = defineProps<{
   /** Saves the source and resolves to whether it was saved, so the form knows to clear. */
@@ -44,9 +44,7 @@ async function submit() {
     <label class="cents">
       Cents
       <select v-model="form.cents" name="cents">
-        <option value="TRIM">Only when not zero (157.1)</option>
-        <option value="ALWAYS">Always (157.10)</option>
-        <option value="SMALL">Small in the last cell, like the clock's own prices</option>
+        <option v-for="style in CENTS_STYLES" :key="style.value" :value="style.value">{{ style.label }}</option>
       </select>
     </label>
     <button type="submit">Add</button>

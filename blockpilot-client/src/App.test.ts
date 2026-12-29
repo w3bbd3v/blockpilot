@@ -304,14 +304,22 @@ describe('Data Sources', () => {
     expect(wrapper.find('.source-form input[name="topLabel"]').element).toHaveProperty('value', 'MOCK')
   })
 
-  it('shows each source\'s clock labels in the list', async () => {
+  it('shows each source\'s clock labels and cents in the list', async () => {
     vi.mocked(dataSourceApi.listDataSources).mockResolvedValue([
       { id: '3', name: 'Mock', url: 'https://example.com', fieldPath: 'c', topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', cents: 'ALWAYS' },
     ])
 
     const wrapper = await mountApp()
 
-    expect(wrapper.find('.source-list .labels-summary').text()).toBe('MOCK/USD $')
+    expect(wrapper.find('.source-list .format-summary').text()).toBe('MOCK/USD $ · always cents')
+  })
+
+  it('offers every cents style in the form', async () => {
+    const wrapper = await mountApp()
+
+    const options = wrapper.findAll('.source-form select[name="cents"] option')
+    expect(options.map((o) => o.attributes('value'))).toEqual(['TRIM', 'ALWAYS', 'SMALL'])
+    expect(options[2].text()).toBe("Small in the last cell, like the clock's own prices")
   })
 
   it('calls displayDataSource with the source id when Display is clicked', async () => {
