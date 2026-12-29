@@ -27,9 +27,11 @@ const confirming = ref<Confirmation | null>(null)
 const { status, message, working, run } = useStatusAction()
 const rateMinutes = ref(60)
 const firmware = ref<FirmwareCheck | null>(null)
+const firmwareWarningClosed = ref(false)
 
 function checkForFirmware() {
   firmware.value = null
+  firmwareWarningClosed.value = false
   return run(async () => (firmware.value = await checkFirmware()), describeFirmware)
 }
 
@@ -90,9 +92,10 @@ function confirm(confirmation: Confirmation) {
           What's new
         </a>
       </div>
-      <p v-if="firmware" class="firmware-warning" role="note">
-        Before installing any firmware, verify its signature to make sure it's genuine and hasn't been tampered with.
-      </p>
+      <div v-if="firmware && !firmwareWarningClosed" class="firmware-warning" role="note">
+        <p>Before installing any firmware, verify its signature to make sure it's genuine and hasn't been tampered with.</p>
+        <button type="button" class="close" aria-label="Close" title="Close" @click="firmwareWarningClosed = true">×</button>
+      </div>
       <div class="actions">
         <button class="reboot" :disabled="working" @click="ask('reboot')">Reboot BlockClock</button>
         <button class="powerdown" :disabled="working" @click="ask('powerdown')">Power down BlockClock</button>
@@ -126,10 +129,28 @@ function confirm(confirmation: Confirmation) {
 }
 
 .firmware-warning {
+  position: relative;
   margin: 0.5rem 0 0;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 2rem 0.5rem 0.75rem;
   border-left: 3px solid #b7791f;
   background: #fdf6e3;
   font-size: 0.875rem;
+}
+
+.firmware-warning p {
+  margin: 0;
+}
+
+.firmware-warning .close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  padding: 0 0.4rem;
+  border: none;
+  background: none;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: #7a5a1a;
+  cursor: pointer;
 }
 </style>
