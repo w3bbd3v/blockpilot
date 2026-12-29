@@ -1,5 +1,5 @@
 import type { BlockClockStatus } from './api/displayApi'
-import { BLOCKCLOCK_IMAGES } from './blockClockImages'
+import { BLOCKCLOCK_IMAGES, imagePicture } from './blockClockImages'
 import { DISPLAY_CELLS } from './displayCells'
 
 /** One cell as the BlockClock reports it in /api/status. */
@@ -7,7 +7,7 @@ export type Cell =
   | { kind: 'blank' }
   | { kind: 'character', text: string }
   | { kind: 'pair', over: string, under: string }
-  | { kind: 'image', name: string, label: string }
+  | { kind: 'image', name: string, label: string, picture?: string }
 
 /** The tag the BlockClock reports while it shows something BlockPilot sent. */
 const SENT_FROM_API = 'static.api'
@@ -21,7 +21,7 @@ export function parseCell(cell: string): Cell {
   if (cell.startsWith('=')) {
     const name = cell.slice(1)
     const label = BLOCKCLOCK_IMAGES.find((image) => image.name === name)?.label ?? name
-    return { kind: 'image', name, label }
+    return { kind: 'image', name, label, picture: imagePicture(name) }
   }
   if (cell.startsWith('/')) {
     const [over = '', under = ''] = cell.slice(1).split('/')
