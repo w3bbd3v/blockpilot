@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.util.stream.Stream;
 
@@ -42,6 +43,27 @@ class BlockClockExceptionHandlerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isEqualTo(new ErrorResponse(exception.getMessage()));
+    }
+
+    @Test
+    void handleDeviceFailure_returnsBadGatewayWithTheReason() {
+        var offline = new BlockClockException("Could not reach the BlockClock at http://192.0.2.1",
+            new IOException("Connection refused"));
+
+        ResponseEntity<ErrorResponse> response = handler.handleDeviceFailure(offline);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(response.getBody()).isEqualTo(new ErrorResponse("Could not reach the BlockClock at http://192.0.2.1"));
+    }
+
+    @Test
+    void handleDeviceFailure_reportsAnErrorTheClockAnswered() {
+        var unknownTag = new BlockClockException("BlockClock responded 404 to /api/pick/bad.tag: {\"error\": \"unknown\"}");
+
+        ResponseEntity<ErrorResponse> response = handler.handleDeviceFailure(unknownTag);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(response.getBody()).isEqualTo(new ErrorResponse(unknownTag.getMessage()));
     }
 
     static Stream<InvalidBlockClockRequestException> invalidRequests() {
