@@ -22,7 +22,10 @@ onMounted(refresh)
           <span v-if="cell.over && cell.under" class="line" />
           <span class="under">{{ cell.under }}</span>
         </template>
-        <span v-else-if="cell.kind === 'image'" class="image-name" :title="cell.name">{{ cell.label }}</span>
+        <template v-else-if="cell.kind === 'image'">
+          <img v-if="cell.picture" class="image-picture" :src="cell.picture" :alt="cell.label" :title="cell.label" />
+          <span v-else class="image-name" :title="cell.name">{{ cell.label }}</span>
+        </template>
         <span v-else-if="cell.kind === 'character'">{{ cell.text }}</span>
       </div>
     </div>
@@ -47,7 +50,8 @@ onMounted(refresh)
 }
 
 .cell {
-  aspect-ratio: 3 / 5;
+  /* The same shape as the pictures in assets/blockclock-images (216 x 400), so none are cropped. */
+  aspect-ratio: 216 / 400;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -80,6 +84,12 @@ onMounted(refresh)
 .pair .line {
   width: 80%;
   border-top: 2px solid #f4f4f4;
+}
+
+.image .image-picture {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .image .image-name {

@@ -25,13 +25,13 @@ describe('parseCell', () => {
     expect(parseCell('/.90/')).toEqual({ kind: 'pair', over: '.90', under: '' })
   })
 
-  it('reads images by name, with their label', () => {
-    expect(parseCell('=honey')).toEqual({ kind: 'image', name: 'honey', label: 'Honey badger' })
-    expect(parseCell('=yellow_1')).toEqual({ kind: 'image', name: 'yellow_1', label: 'Yellow 1' })
+  it('reads images by name, with their label and picture', () => {
+    expect(parseCell('=honey')).toEqual({ kind: 'image', name: 'honey', label: 'Honey badger', picture: expect.stringContaining('honey') })
+    expect(parseCell('=yellow_1')).toEqual({ kind: 'image', name: 'yellow_1', label: 'Yellow 1', picture: expect.stringContaining('yellow_1') })
   })
 
-  it('keeps an image we have no label for by its name', () => {
-    expect(parseCell('=moon')).toEqual({ kind: 'image', name: 'moon', label: 'moon' })
+  it('keeps an image we have no label or picture for by its name', () => {
+    expect(parseCell('=moon')).toEqual({ kind: 'image', name: 'moon', label: 'moon', picture: undefined })
   })
 })
 

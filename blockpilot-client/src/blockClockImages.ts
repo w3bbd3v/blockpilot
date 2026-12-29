@@ -20,3 +20,15 @@ export type BlockClockImageName = (typeof BLOCKCLOCK_IMAGES)[number]['name']
 export function imageLabel(name: BlockClockImageName): string {
   return BLOCKCLOCK_IMAGES.find((image) => image.name === name)!.label
 }
+
+const pictureFiles = import.meta.glob<string>('./assets/blockclock-images/*.{png,svg}', { eager: true, import: 'default' })
+
+/** One picture per image, keyed by API name: the files in assets/blockclock-images (see its README). */
+const PICTURES: Record<string, string> = Object.fromEntries(
+  Object.entries(pictureFiles).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1).replace(/\.(png|svg)$/, ''), url]),
+)
+
+/** The picture of how the BlockClock draws an image, or undefined when there's no file for it yet. */
+export function imagePicture(name: string): string | undefined {
+  return PICTURES[name]
+}

@@ -63,7 +63,7 @@ describe('Now Showing', () => {
     expect(wrapper.find('.now-showing-section .caption').text()).toBe('Market price of Bitcoin · firmware 1.2.3')
   })
 
-  it('shows images by name among the text', async () => {
+  it('shows pictures of images among the text', async () => {
     vi.mocked(displayApi.getStatus).mockResolvedValue({
       ...marketPrice, showing: 'static.api', label: null,
       cells: ['H', '=register', ' ', '=yellow_1', 'h', 'i', '=honey'],
@@ -73,9 +73,10 @@ describe('Now Showing', () => {
 
     const cells = wrapper.findAll('.now-showing-section .cell')
     expect(cells[1].classes()).toContain('image')
-    expect(cells[1].text()).toBe('Register')
+    expect(cells[1].find('img').attributes('alt')).toBe('Register')
+    expect(cells[1].find('img').attributes('src')).toContain('register')
     expect(cells[2].classes()).toContain('blank')
-    expect(cells[6].text()).toBe('Honey badger')
+    expect(cells[6].find('img').attributes('alt')).toBe('Honey badger')
     expect(wrapper.find('.now-showing-section .caption').text()).toBe('Sent from BlockPilot · firmware 1.2.3')
   })
 
