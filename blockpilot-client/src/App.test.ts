@@ -8,7 +8,14 @@ import * as adminApi from './api/adminApi'
 import { BlockClockBusyError, ServerUnreachableError } from './api/http'
 
 vi.mock('./api/displayApi')
-vi.mock('./api/adminApi')
+vi.mock('./api/adminApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./api/adminApi')>()
+  return {
+    ...actual,
+    reboot: vi.fn(), powerDown: vi.fn(), pauseUpdates: vi.fn(), resumeUpdates: vi.fn(),
+    setUpdateRate: vi.fn(), checkFirmware: vi.fn(),
+  }
+})
 vi.mock('./api/dataSourceApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./api/dataSourceApi')>()
   return { ...actual, listDataSources: vi.fn(), createDataSource: vi.fn(), displayDataSource: vi.fn() }
@@ -33,6 +40,10 @@ beforeEach(() => {
   vi.mocked(dataSourceApi.displayDataSource).mockResolvedValue(undefined)
   vi.mocked(adminApi.reboot).mockResolvedValue(undefined)
   vi.mocked(adminApi.powerDown).mockResolvedValue(undefined)
+  vi.mocked(adminApi.checkFirmware).mockResolvedValue({
+    installed: '1.2.3', latest: '1.2.3', released: '2024-12-11', updateAvailable: false,
+    changeLogUrl: 'https://blockclockmini.com/firmware/ChangeLog.html',
+  })
   vi.mocked(adminApi.pauseUpdates).mockResolvedValue(undefined)
   vi.mocked(adminApi.resumeUpdates).mockResolvedValue(undefined)
   vi.mocked(adminApi.setUpdateRate).mockResolvedValue(undefined)
@@ -606,6 +617,30 @@ describe('Admin', () => {
     await flushPromises()
 
     expect(wrapper.find('.admin-section .status').text()).toBe('Update rate must be between 5 and 60 minutes')
+  })
+
+  it('says when the firmware is up to date', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .firmware').trigger('click')
+    await flushPromises()
+
+    expect(adminApi.checkFirmware).toHaveBeenCalledOnce()
+    expect(wrapper.find('.admin-section .status').text()).toBe('Firmware 1.2.3 is up to date (latest released 2024-12-11).')
+    expect(wrapper.find('.admin-section .changelog').exists()).toBe(false)
+  })
+
+  it('says when newer firmware is available, with a link to what changed', async () => {
+    vi.mocked(adminApi.checkFirmware).mockResolvedValue({
+      installed: '1.2.2', latest: '1.2.3', released: '2024-12-11', updateAvailable: true,
+      changeLogUrl: 'https://blockclockmini.com/firmware/ChangeLog.html',
+    })
+
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .firmware').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.admin-section .status').text()).toContain('Firmware 1.2.3 is available')
+    expect(wrapper.find('.admin-section .changelog').attributes('href')).toBe('https://blockclockmini.com/firmware/ChangeLog.html')
   })
 
   it('asks for confirmation before rebooting', async () => {
