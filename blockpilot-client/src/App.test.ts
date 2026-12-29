@@ -711,6 +711,22 @@ describe('Admin', () => {
     expect(wrapper.find('.admin-section .firmware-warning').exists()).toBe(false)
   })
 
+  it('closes the firmware warning with its ×, until the next check', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .firmware').trigger('click')
+    await flushPromises()
+
+    await wrapper.find('.admin-section .firmware-warning .close').trigger('click')
+
+    expect(wrapper.find('.admin-section .firmware-warning').exists()).toBe(false)
+    expect(wrapper.find('.admin-section .status').text()).toBe('Firmware 1.2.3 is up to date (latest released 2024-12-11).')
+
+    await wrapper.find('.admin-section .firmware').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.admin-section .firmware-warning').exists()).toBe(true)
+  })
+
   it('says when the firmware is up to date', async () => {
     const wrapper = await mountApp()
     await wrapper.find('.admin-section .firmware').trigger('click')
