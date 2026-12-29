@@ -1,0 +1,42 @@
+import type { BlockClockStatus } from './api/displayApi'
+import { BLOCKCLOCK_IMAGES } from './blockClockImages'
+import { DISPLAY_CELLS } from './displayCells'
+
+/** One cell as the BlockClock reports it in /api/status. */
+export type Cell =
+  | { kind: 'blank' }
+  | { kind: 'character', text: string }
+  | { kind: 'pair', over: string, under: string }
+  | { kind: 'image', name: string, label: string }
+
+/** The tag the BlockClock reports while it shows something BlockPilot sent. */
+const SENT_FROM_API = 'static.api'
+
+/**
+ * Reads a cell from the device's encoding: "=honey" is an image, "/BTC/USD" a label pair
+ * (top over bottom), anything else a character such as "4", "7." or " ".
+ */
+export function parseCell(cell: string): Cell {
+  if (cell.trim() === '') return { kind: 'blank' }
+  if (cell.startsWith('=')) {
+    const name = cell.slice(1)
+    const label = BLOCKCLOCK_IMAGES.find((image) => image.name === name)?.label ?? name
+    return { kind: 'image', name, label }
+  }
+  if (cell.startsWith('/')) {
+    const [over = '', under = ''] = cell.slice(1).split('/')
+    return { kind: 'pair', over, under }
+  }
+  return { kind: 'character', text: cell }
+}
+
+/** Always seven cells, so a short reply still lines up with the clock. */
+export function parseCells(cells: string[]): Cell[] {
+  return Array.from({ length: DISPLAY_CELLS }, (_, i) => parseCell(cells[i] ?? ''))
+}
+
+export function describeShowing(status: BlockClockStatus): string {
+  if (status.menuActive) return "The BlockClock's menu is open"
+  const what = status.showing === SENT_FROM_API ? 'Sent from BlockPilot' : (status.label ?? status.showing)
+  return [what, status.version && `firmware ${status.version}`].filter(Boolean).join(' · ')
+}

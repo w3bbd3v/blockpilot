@@ -4,9 +4,11 @@ import { showText } from '../api/displayApi'
 import { DISPLAY_CELLS, countCells, fitToCells } from '../displayCells'
 import { useDisplayRateLimit } from '../rateLimits'
 import { useStatusAction } from '../useStatusAction'
+import { useDisplayStatus } from '../displayStatus'
 
 const display = useDisplayRateLimit()
 const { message, run } = useStatusAction(display)
+const { refresh } = useDisplayStatus()
 const text = ref('')
 const cellsUsed = computed(() => countCells(text.value))
 
@@ -15,9 +17,9 @@ watch(text, (value) => {
   if (fitted !== value) text.value = fitted
 })
 
-function send() {
+async function send() {
   const shown = text.value
-  return run(() => showText(shown), `Showing "${shown}"`)
+  if (await run(() => showText(shown), `Showing "${shown}"`)) await refresh()
 }
 </script>
 

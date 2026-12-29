@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { setColor, flashLights, showText, showImage } from './displayApi'
+import { setColor, flashLights, showText, showImage, getStatus } from './displayApi'
 import { BlockClockBusyError, busyMessage } from './http'
 
 function jsonResponse(body: unknown, status: number) {
@@ -152,5 +152,25 @@ describe('showImage', () => {
     vi.mocked(fetch).mockResolvedValue(jsonResponse({ message: 'busy', retryAfterSeconds: 40 }, 429))
 
     await expect(showImage(3, 'bitcoin')).rejects.toBeInstanceOf(BlockClockBusyError)
+  })
+})
+
+describe('getStatus', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('GETs what the BlockClock is showing', async () => {
+    const status = { version: '1.2.3', showing: 'static.api', label: null, cells: ['H', 'i'], error: false, menuActive: false }
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(status, 200))
+
+    await expect(getStatus()).resolves.toEqual(status)
+    expect(fetch).toHaveBeenCalledWith('/api/display/status')
+  })
+
+  it('throws when response is not ok', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
+
+    await expect(getStatus()).rejects.toThrow("Failed to read what the BlockClock is showing: 500")
   })
 })

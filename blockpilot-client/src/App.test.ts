@@ -18,7 +18,13 @@ const mockSources: dataSourceApi.DataSource[] = [
   { id: '1', name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd' },
 ]
 
+const marketPrice: displayApi.BlockClockStatus = {
+  version: '1.2.3', showing: 'cm.markets.price', label: 'Market price of Bitcoin',
+  cells: ['/BTC/USD', '$', '4', '8', '1', '9', '0'], error: false, menuActive: false,
+}
+
 beforeEach(() => {
+  vi.mocked(displayApi.getStatus).mockResolvedValue(marketPrice)
   vi.mocked(displayApi.setColor).mockResolvedValue(undefined)
   vi.mocked(displayApi.flashLights).mockResolvedValue(true)
   vi.mocked(displayApi.showText).mockResolvedValue(undefined)
@@ -43,6 +49,91 @@ async function submitText(wrapper: ReturnType<typeof mount>, text = 'HODL') {
   await wrapper.find('.text-form').trigger('submit')
   await flushPromises()
 }
+
+describe('Now Showing', () => {
+  it('shows what the BlockClock is displaying when the page opens', async () => {
+    const wrapper = await mountApp()
+
+    const cells = wrapper.findAll('.now-showing-section .cell')
+    expect(cells).toHaveLength(7)
+    expect(cells[0].classes()).toContain('pair')
+    expect(cells[0].find('.over').text()).toBe('BTC')
+    expect(cells[0].find('.under').text()).toBe('USD')
+    expect(cells.slice(1).map((c) => c.text())).toEqual(['$', '4', '8', '1', '9', '0'])
+    expect(wrapper.find('.now-showing-section .caption').text()).toBe('Market price of Bitcoin · firmware 1.2.3')
+  })
+
+  it('shows images by name among the text', async () => {
+    vi.mocked(displayApi.getStatus).mockResolvedValue({
+      ...marketPrice, showing: 'static.api', label: null,
+      cells: ['H', '=register', ' ', '=yellow_1', 'h', 'i', '=honey'],
+    })
+
+    const wrapper = await mountApp()
+
+    const cells = wrapper.findAll('.now-showing-section .cell')
+    expect(cells[1].classes()).toContain('image')
+    expect(cells[1].text()).toBe('Register')
+    expect(cells[2].classes()).toContain('blank')
+    expect(cells[6].text()).toBe('Honey badger')
+    expect(wrapper.find('.now-showing-section .caption').text()).toBe('Sent from BlockPilot · firmware 1.2.3')
+  })
+
+  it('shows a data source with its label, right-aligned price and small cents', async () => {
+    vi.mocked(displayApi.getStatus).mockResolvedValue({
+      ...marketPrice, showing: 'static.api', label: null,
+      cells: ['/ANT/SHR', ' ', '$', '1', '5', '4', '/.43/'],
+    })
+
+    const wrapper = await mountApp()
+
+    const cells = wrapper.findAll('.now-showing-section .cell')
+    expect(cells[0].find('.over').text()).toBe('ANT')
+    expect(cells[1].classes()).toContain('blank')
+    expect(cells.slice(2, 6).map((c) => c.text())).toEqual(['$', '1', '5', '4'])
+    expect(cells[6].classes()).toEqual(expect.arrayContaining(['pair', 'over-only']))
+    expect(cells[6].find('.over').text()).toBe('.43')
+    expect(cells[6].find('.line').exists()).toBe(false)
+  })
+
+  it('reads the display again when Refresh is clicked', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.now-showing-section .refresh').trigger('click')
+    await flushPromises()
+
+    expect(displayApi.getStatus).toHaveBeenCalledTimes(2)
+  })
+
+  it('refreshes after text is shown, but not after it fails', async () => {
+    const wrapper = await mountApp()
+    await submitText(wrapper)
+    expect(displayApi.getStatus).toHaveBeenCalledTimes(2)
+
+    vi.mocked(displayApi.showText).mockRejectedValue(new Error('Failed to show text: 500'))
+    await submitText(wrapper)
+    expect(displayApi.getStatus).toHaveBeenCalledTimes(2)
+  })
+
+  it('refreshes after an image or a data source is shown', async () => {
+    vi.mocked(dataSourceApi.listDataSources).mockResolvedValue(mockSources)
+    const wrapper = await mountApp()
+
+    await wrapper.find('.image-form').trigger('submit')
+    await flushPromises()
+    await wrapper.find('.source-list button').trigger('click')
+    await flushPromises()
+
+    expect(displayApi.getStatus).toHaveBeenCalledTimes(3)
+  })
+
+  it('says why when the display can\'t be read', async () => {
+    vi.mocked(displayApi.getStatus).mockRejectedValue(new Error('Could not reach the BlockClock at http://192.168.1.2'))
+
+    const wrapper = await mountApp()
+
+    expect(wrapper.find('.now-showing-section .status').text()).toBe('Could not reach the BlockClock at http://192.168.1.2')
+  })
+})
 
 describe('Display Color', () => {
   it('renders all preset color buttons', async () => {

@@ -2,15 +2,18 @@ package com.blockpilot.server.display;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
 import com.blockpilot.server.blockclock.BlockClockImage;
+import com.blockpilot.server.blockclock.BlockClockStatus;
 import com.blockpilot.server.blockclock.CellPosition;
 import com.blockpilot.server.blockclock.DisplayText;
 import com.blockpilot.server.blockclock.FlashLights;
 import com.blockpilot.server.blockclock.FlashResult;
+import com.blockpilot.server.blockclock.GetStatus;
 import com.blockpilot.server.blockclock.ImagePlacement;
 import com.blockpilot.server.blockclock.SetColor;
 import com.blockpilot.server.blockclock.ShowImage;
 import com.blockpilot.server.blockclock.ShowText;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,6 +28,11 @@ public class DisplayController {
 
     public DisplayController(BlockClockClient blockClockClient) {
         this.blockClockClient = blockClockClient;
+    }
+
+    @GetMapping("/status")
+    public BlockClockStatus status() {
+        return blockClockClient.execute(new GetStatus());
     }
 
     @PostMapping("/color")

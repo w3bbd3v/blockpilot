@@ -25,6 +25,7 @@ class BlockClockCommandTest {
             arguments(new ShowImage(new ImagePlacement(new CellPosition(5), BlockClockImage.OD_WORDMARK)),
                 "/api/image/5/od_wordmark", RateLimit.NONE),
             arguments(new ShowOverUnder(new OverUnderText(CellPosition.LAST, ".90", "")), "/api/ou_text/6/.90/", RateLimit.NONE),
+            arguments(new GetStatus(), "/api/status", RateLimit.NONE),
             arguments(new Reboot(), "/api/action/reboot", RateLimit.NONE),
             arguments(new PowerDown(), "/api/action/powerdown", RateLimit.NONE),
             arguments(new PauseUpdates(), "/api/action/pause", RateLimit.NONE),
