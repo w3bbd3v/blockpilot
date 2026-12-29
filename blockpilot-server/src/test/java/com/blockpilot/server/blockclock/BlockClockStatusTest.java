@@ -21,7 +21,8 @@ class BlockClockStatusTest {
     void readsWhatTheClockIsShowing() {
         assertThat(BlockClockStatus.fromJson(MARKET_PRICE)).isEqualTo(new BlockClockStatus(
             "1.2.3", "cm.markets.price", "Market price of Bitcoin",
-            List.of("/BTC/USD", "$", "4", "8", "1", "9", "0"), false, false));
+            List.of("/BTC/USD", "$", "4", "8", "1", "9", "0"), false, false,
+            List.of("cm.markets.price", "coinbase.ETH-USD.spot")));
     }
 
     @Test
@@ -34,7 +35,8 @@ class BlockClockStatusTest {
             """;
 
         assertThat(BlockClockStatus.fromJson(sentText)).isEqualTo(new BlockClockStatus(
-            "1.2.3", "static.api", null, List.of("H", "i", " ", "P", "h", "i", "l"), false, false));
+            "1.2.3", "static.api", null, List.of("H", "i", " ", "P", "h", "i", "l"), false, false,
+            List.of("cm.markets.price", "coinbase.ETH-USD.spot")));
     }
 
     @Test
@@ -51,7 +53,7 @@ class BlockClockStatusTest {
     @Test
     void treatsMissingAndNullFieldsAsUnknown() {
         assertThat(BlockClockStatus.fromJson("{\"showing\": null, \"rendered\": {\"contents\": [\"7.\", null]}}"))
-            .isEqualTo(new BlockClockStatus(null, null, null, List.of("7.", ""), false, false));
+            .isEqualTo(new BlockClockStatus(null, null, null, List.of("7.", ""), false, false, List.of()));
     }
 
     @Test
@@ -61,6 +63,13 @@ class BlockClockStatusTest {
         assertThat(status.error()).isTrue();
         assertThat(status.menuActive()).isTrue();
         assertThat(status.cells()).isEmpty();
+    }
+
+    @Test
+    void readsTheClocksDataTagsInOrder() {
+        var status = BlockClockStatus.fromJson("{\"tags\": [\"cm.markets.price\", \"coinbase.ETH-USD.spot\", 7]}");
+
+        assertThat(status.tags()).containsExactly("cm.markets.price", "coinbase.ETH-USD.spot");
     }
 
     @Test

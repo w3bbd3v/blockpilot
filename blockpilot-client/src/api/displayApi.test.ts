@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { setColor, flashLights, showText, showImage, getStatus } from './displayApi'
+import { setColor, flashLights, showText, showImage, getStatus, pickTag, pickNext, redraw } from './displayApi'
 import { BlockClockBusyError, busyMessage } from './http'
 
 function jsonResponse(body: unknown, status: number) {
@@ -161,7 +161,8 @@ describe('getStatus', () => {
   })
 
   it('GETs what the BlockClock is showing', async () => {
-    const status = { version: '1.2.3', showing: 'static.api', label: null, cells: ['H', 'i'], error: false, menuActive: false }
+    const status = { version: '1.2.3', showing: 'static.api', label: null, cells: ['H', 'i'], error: false, menuActive: false,
+      tags: ['cm.markets.price'] }
     vi.mocked(fetch).mockResolvedValue(jsonResponse(status, 200))
 
     await expect(getStatus()).resolves.toEqual(status)
@@ -172,5 +173,51 @@ describe('getStatus', () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
 
     await expect(getStatus()).rejects.toThrow("Failed to read what the BlockClock is showing: 500")
+  })
+})
+
+describe('picking the clock\'s own data', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('POSTs the tag to /api/display/pick', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }))
+
+    await pickTag('coinbase.ETH-USD.spot')
+
+    expect(fetch).toHaveBeenCalledWith('/api/display/pick', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tag: 'coinbase.ETH-USD.spot' }),
+    })
+  })
+
+  it('reports why a tag was refused', async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({ message: "The BlockClock doesn't list the data tag x.y" }, 400))
+
+    await expect(pickTag('x.y')).rejects.toThrow("The BlockClock doesn't list the data tag x.y")
+  })
+
+  it('POSTs to /api/display/pick/next', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }))
+
+    await pickNext()
+
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/api/display/pick/next')
+  })
+
+  it('POSTs to /api/display/pick/redraw', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }))
+
+    await redraw()
+
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/api/display/pick/redraw')
+  })
+
+  it('throws BlockClockBusyError when the display is rate limited', async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({ message: 'busy', retryAfterSeconds: 42 }, 429))
+
+    await expect(pickNext()).rejects.toBeInstanceOf(BlockClockBusyError)
   })
 })

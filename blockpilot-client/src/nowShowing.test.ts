@@ -3,7 +3,7 @@ import { describeShowing, parseCell, parseCells } from './nowShowing'
 import type { BlockClockStatus } from './api/displayApi'
 
 const status = (overrides: Partial<BlockClockStatus>): BlockClockStatus => ({
-  version: '1.2.3', showing: null, label: null, cells: [], error: false, menuActive: false, ...overrides,
+  version: '1.2.3', showing: null, label: null, cells: [], error: false, menuActive: false, tags: [], ...overrides,
 })
 
 describe('parseCell', () => {

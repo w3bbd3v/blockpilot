@@ -4,14 +4,19 @@ import com.blockpilot.server.blockclock.BlockClockClient;
 import com.blockpilot.server.blockclock.BlockClockImage;
 import com.blockpilot.server.blockclock.BlockClockStatus;
 import com.blockpilot.server.blockclock.CellPosition;
+import com.blockpilot.server.blockclock.DataTag;
 import com.blockpilot.server.blockclock.DisplayText;
 import com.blockpilot.server.blockclock.FlashLights;
 import com.blockpilot.server.blockclock.FlashResult;
 import com.blockpilot.server.blockclock.GetStatus;
 import com.blockpilot.server.blockclock.ImagePlacement;
 import com.blockpilot.server.blockclock.InvalidCellPositionException;
+import com.blockpilot.server.blockclock.InvalidDataTagException;
 import com.blockpilot.server.blockclock.InvalidDisplayTextException;
 import com.blockpilot.server.blockclock.InvalidImageException;
+import com.blockpilot.server.blockclock.PickNext;
+import com.blockpilot.server.blockclock.PickTag;
+import com.blockpilot.server.blockclock.Redraw;
 import com.blockpilot.server.blockclock.SetColor;
 import com.blockpilot.server.blockclock.ShowImage;
 import com.blockpilot.server.blockclock.ShowText;
@@ -22,7 +27,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -133,9 +140,56 @@ class DisplayControllerTest {
 
     @Test
     void status_returnsWhatTheBlockClockIsShowing() {
-        var status = new BlockClockStatus("1.2.3", null, null, List.of("/MOCK/USD", "$", "1", "5", "7.", "0", "5"), false, false);
+        var status = new BlockClockStatus("1.2.3", null, null, List.of("/MOCK/USD", "$", "1", "5", "7.", "0", "5"), false, false, List.of());
         when(blockClockClient.execute(new GetStatus())).thenReturn(status);
 
         assertThat(controller.status()).isEqualTo(status);
+    }
+
+    @Test
+    void pickTag_showsATagTheClockLists() {
+        listTags("cm.markets.price", "coinbase.ETH-USD.spot");
+
+        controller.pickTag(new PickRequest("coinbase.ETH-USD.spot"));
+
+        verify(blockClockClient).execute(new PickTag(new DataTag("coinbase.ETH-USD.spot")));
+    }
+
+    @Test
+    void pickTag_refusesATagTheClockDoesNotList() {
+        listTags("cm.markets.price");
+
+        assertThatThrownBy(() -> controller.pickTag(new PickRequest("coinbase.ETH-USD.spot")))
+            .isInstanceOf(InvalidDataTagException.class)
+            .hasMessage("The BlockClock doesn't list the data tag coinbase.ETH-USD.spot");
+
+        verify(blockClockClient, never()).execute(any(PickTag.class));
+    }
+
+    @Test
+    void pickTag_rejectsAnInvalidTagWithoutAskingTheClock() {
+        assertThatThrownBy(() -> controller.pickTag(new PickRequest("next")))
+            .isInstanceOf(InvalidDataTagException.class);
+
+        verifyNoInteractions(blockClockClient);
+    }
+
+    @Test
+    void pickNext_movesToTheNextTag() {
+        controller.pickNext();
+
+        verify(blockClockClient).execute(new PickNext());
+    }
+
+    @Test
+    void redraw_redrawsTheCurrentTag() {
+        controller.redraw();
+
+        verify(blockClockClient).execute(new Redraw());
+    }
+
+    private void listTags(String... tags) {
+        when(blockClockClient.execute(new GetStatus()))
+            .thenReturn(new BlockClockStatus("1.2.3", tags[0], null, List.of(), false, false, List.of(tags)));
     }
 }

@@ -31,10 +31,27 @@ export interface BlockClockStatus {
   cells: string[]
   error: boolean
   menuActive: boolean
+  /** The clock's own data tags, in its programmed sequence, such as "cm.markets.price". */
+  tags: string[]
 }
 
 export async function getStatus(): Promise<BlockClockStatus> {
   const response = await getJson('/api/display/status')
   await ensureOk(response, "Failed to read what the BlockClock is showing")
   return response.json()
+}
+
+/** Shows one of the clock's own data tags; the server only picks tags the clock lists. */
+export async function pickTag(tag: string): Promise<void> {
+  await ensureOk(await postJson('/api/display/pick', { tag }), 'Failed to show the data tag')
+}
+
+/** Moves the clock on to the next data tag in its programmed sequence. */
+export async function pickNext(): Promise<void> {
+  await ensureOk(await postJson('/api/display/pick/next'), 'Failed to show the next data tag')
+}
+
+/** Redraws the clock's current data tag, such as after a failed pick left "-------" on the display. */
+export async function redraw(): Promise<void> {
+  await ensureOk(await postJson('/api/display/pick/redraw'), 'Failed to redraw the display')
 }
