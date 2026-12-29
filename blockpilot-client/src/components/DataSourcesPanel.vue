@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import {
-  listDataSources, createDataSource, displayDataSource, describeLabels,
+  listDataSources, createDataSource, displayDataSource, describeFormat,
   type DataSource, type NewDataSource,
 } from '../api/dataSourceApi'
 import { useDisplayRateLimit } from '../rateLimits'
@@ -33,7 +33,7 @@ const show = (id: string) => run(() => displayDataSource(id), 'Displaying on Blo
       <li v-for="s in sources" :key="s.id">
         <span>
           {{ s.name }}
-          <small v-if="describeLabels(s)" class="labels-summary">{{ describeLabels(s) }}</small>
+          <small class="format-summary">{{ describeFormat(s) }}</small>
         </span>
         <button :disabled="display.busy.value" @click="show(s.id)">Display</button>
       </li>
@@ -44,7 +44,7 @@ const show = (id: string) => run(() => displayDataSource(id), 'Displaying on Blo
 </template>
 
 <style scoped>
-.labels-summary {
+.format-summary {
   margin-left: 0.5rem;
   color: #555;
   font-family: ui-monospace, monospace;

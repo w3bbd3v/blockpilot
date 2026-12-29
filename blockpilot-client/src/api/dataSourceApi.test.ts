@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { listDataSources, createDataSource, displayDataSource, describeLabels } from './dataSourceApi'
+import { listDataSources, createDataSource, displayDataSource, describeFormat } from './dataSourceApi'
 import { BlockClockBusyError, ServerUnreachableError } from './http'
 
 const source = { id: '1', name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd' }
@@ -72,20 +72,24 @@ describe('dataSourceApi', () => {
   })
 })
 
-describe('describeLabels', () => {
-  it('summarises the pair and currency', () => {
-    expect(describeLabels({ topLabel: 'MOCK', bottomLabel: 'USD', currency: '$' })).toBe('MOCK/USD $')
+describe('describeFormat', () => {
+  it('summarises the pair, currency and cents', () => {
+    expect(describeFormat({ topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', cents: 'SMALL' })).toBe('MOCK/USD $ · small cents')
   })
 
-  it('summarises the pair alone', () => {
-    expect(describeLabels({ topLabel: 'MOCK', bottomLabel: 'USD' })).toBe('MOCK/USD')
+  it('summarises the pair alone with its cents', () => {
+    expect(describeFormat({ topLabel: 'MOCK', bottomLabel: 'USD', cents: 'ALWAYS' })).toBe('MOCK/USD · always cents')
   })
 
   it('shows a single top label', () => {
-    expect(describeLabels({ topLabel: 'MOCK', bottomLabel: null })).toBe('MOCK')
+    expect(describeFormat({ topLabel: 'MOCK', bottomLabel: null, cents: 'TRIM' })).toBe('MOCK · cents when not zero')
   })
 
-  it('is empty without labels', () => {
-    expect(describeLabels({})).toBe('')
+  it('shows just the cents without labels', () => {
+    expect(describeFormat({ cents: 'SMALL' })).toBe('small cents')
+  })
+
+  it('treats a source saved without cents as the server default', () => {
+    expect(describeFormat({})).toBe('cents when not zero')
   })
 })
