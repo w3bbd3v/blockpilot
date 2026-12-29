@@ -4,8 +4,12 @@ import com.blockpilot.server.blockclock.BlockClockClient;
 import com.blockpilot.server.blockclock.BlockClockImage;
 import com.blockpilot.server.blockclock.CellPosition;
 import com.blockpilot.server.blockclock.DisplayText;
+import com.blockpilot.server.blockclock.FlashLights;
 import com.blockpilot.server.blockclock.FlashResult;
 import com.blockpilot.server.blockclock.ImagePlacement;
+import com.blockpilot.server.blockclock.SetColor;
+import com.blockpilot.server.blockclock.ShowImage;
+import com.blockpilot.server.blockclock.ShowText;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,23 +30,25 @@ public class DisplayController {
     @PostMapping("/color")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void setColor(@RequestBody ColorRequest request) {
-        blockClockClient.setColor(request.color());
+        blockClockClient.execute(new SetColor(request.color()));
     }
 
     @PostMapping("/flash")
     public FlashResponse flashLights() {
-        return new FlashResponse(blockClockClient.flashLights() == FlashResult.FLASHED);
+        return new FlashResponse(blockClockClient.execute(new FlashLights()) == FlashResult.FLASHED);
     }
 
     @PostMapping("/text")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void showText(@RequestBody TextRequest request) {
-        blockClockClient.showText(new DisplayText(request.text()));
+        blockClockClient.execute(new ShowText(new DisplayText(request.text())));
     }
 
     @PostMapping("/image")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void showImage(@RequestBody ImageRequest request) {
-        blockClockClient.showImage(new ImagePlacement(CellPosition.of(request.position()), BlockClockImage.fromApiName(request.image())));
+        ImagePlacement placement =
+            new ImagePlacement(CellPosition.of(request.position()), BlockClockImage.fromApiName(request.image()));
+        blockClockClient.execute(new ShowImage(placement));
     }
 }

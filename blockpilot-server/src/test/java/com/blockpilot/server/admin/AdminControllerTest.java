@@ -2,6 +2,11 @@ package com.blockpilot.server.admin;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
 import com.blockpilot.server.blockclock.InvalidUpdateRateException;
+import com.blockpilot.server.blockclock.PauseUpdates;
+import com.blockpilot.server.blockclock.PowerDown;
+import com.blockpilot.server.blockclock.Reboot;
+import com.blockpilot.server.blockclock.ResumeUpdates;
+import com.blockpilot.server.blockclock.SetUpdateRate;
 import com.blockpilot.server.blockclock.UpdateRate;
 import org.junit.jupiter.api.Test;
 
@@ -19,28 +24,28 @@ class AdminControllerTest {
     void reboot_delegatesToClient() {
         controller.reboot();
 
-        verify(blockClockClient).reboot();
+        verify(blockClockClient).execute(new Reboot());
     }
 
     @Test
     void pauseUpdates_delegatesToClient() {
         controller.pauseUpdates();
 
-        verify(blockClockClient).pauseUpdates();
+        verify(blockClockClient).execute(new PauseUpdates());
     }
 
     @Test
     void resumeUpdates_delegatesToClient() {
         controller.resumeUpdates();
 
-        verify(blockClockClient).resumeUpdates();
+        verify(blockClockClient).execute(new ResumeUpdates());
     }
 
     @Test
     void setUpdateRate_delegatesWithTheRate() {
         controller.setUpdateRate(new UpdateRateRequest(15));
 
-        verify(blockClockClient).setUpdateRate(new UpdateRate(15));
+        verify(blockClockClient).execute(new SetUpdateRate(new UpdateRate(15)));
     }
 
     @Test
@@ -57,6 +62,6 @@ class AdminControllerTest {
     void powerDown_delegatesToClient() {
         controller.powerDown();
 
-        verify(blockClockClient).powerDown();
+        verify(blockClockClient).execute(new PowerDown());
     }
 }

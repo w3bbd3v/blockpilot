@@ -27,8 +27,6 @@ import java.util.regex.Pattern;
 public class HttpBlockClockClient implements BlockClockClient {
 
     private static final Logger log = LoggerFactory.getLogger(HttpBlockClockClient.class);
-    // The pair label is drawn over the first character of the text, so it gets a throwaway one.
-    private static final String PAIR_PLACEHOLDER = "_";
     private static final Pattern WAIT_SECONDS = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*seconds?", Pattern.CASE_INSENSITIVE);
 
     private final CloseableHttpClient httpClient;
@@ -41,58 +39,8 @@ public class HttpBlockClockClient implements BlockClockClient {
     }
 
     @Override
-    public void setColor(String rgbHex) {
-        if (!DisplayText.isSupported(rgbHex)) {
-            throw new IllegalArgumentException("Unsupported color: " + rgbHex);
-        }
-        get("/api/lights/" + rgbHex);
-    }
-
-    @Override
-    public FlashResult flashLights() {
-        return FlashResult.fromBody(get("/api/lights/flash"));
-    }
-
-    @Override
-    public void showText(DisplayText text, Decoration decoration) {
-        text.requireFits(decoration);
-        String shown = decoration.hasPair() ? PAIR_PLACEHOLDER + text.value() : text.value();
-        get("/api/show/text/" + shown + decoration.queryString());
-    }
-
-    @Override
-    public void showImage(ImagePlacement placement) {
-        get("/api/image/" + placement.position().index() + "/" + placement.image().apiName());
-    }
-
-    @Override
-    public void showOverUnder(OverUnderText text) {
-        get("/api/ou_text/" + text.position().index() + "/" + text.over() + "/" + text.under());
-    }
-
-    @Override
-    public void reboot() {
-        get("/api/action/reboot");
-    }
-
-    @Override
-    public void powerDown() {
-        get("/api/action/powerdown");
-    }
-
-    @Override
-    public void pauseUpdates() {
-        get("/api/action/pause");
-    }
-
-    @Override
-    public void resumeUpdates() {
-        get("/api/action/update");
-    }
-
-    @Override
-    public void setUpdateRate(UpdateRate rate) {
-        get("/api/action/update?rate=" + rate.minutes());
+    public <R> R execute(BlockClockCommand<R> command) {
+        return command.readReply(get(command.path()));
     }
 
     private String get(String path) {

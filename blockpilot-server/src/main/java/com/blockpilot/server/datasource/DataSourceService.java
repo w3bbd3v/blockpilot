@@ -1,9 +1,8 @@
 package com.blockpilot.server.datasource;
 
+import com.blockpilot.server.blockclock.BlockClockAction;
 import com.blockpilot.server.blockclock.BlockClockClient;
-import com.blockpilot.server.blockclock.CellPosition;
 import com.blockpilot.server.blockclock.InvalidDisplayTextException;
-import com.blockpilot.server.blockclock.OverUnderText;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -43,16 +42,12 @@ public class DataSourceService {
     public void fetchAndDisplay(UUID id) {
         DataSource source = repository.findById(id).orElseThrow(() -> new DataSourceNotFoundException(id));
         String value = reader.read(source);
-        RenderedValue rendered = render(source.format(), value);
-        blockClockClient.showText(rendered.text(), source.format().decoration());
-        if (rendered.hasSmallCents()) {
-            blockClockClient.showOverUnder(new OverUnderText(CellPosition.LAST, rendered.smallCents(), ""));
-        }
+        actionFor(source.format(), value).runOn(blockClockClient);
     }
 
-    private static RenderedValue render(DisplayFormat format, String value) {
+    private static BlockClockAction actionFor(DisplayFormat format, String value) {
         try {
-            return format.render(value);
+            return format.render(value).toAction(format.decoration());
         } catch (InvalidDisplayTextException e) {
             throw new UnusableRemoteValueException(
                 "\"" + value + "\" can't be shown on the BlockClock. " + e.getMessage(), e);
