@@ -247,7 +247,7 @@ describe('Data Sources', () => {
 
     expect(dataSourceApi.createDataSource).toHaveBeenCalledWith({
       name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd',
-      topLabel: null, bottomLabel: null, currency: null, showCents: false, smallCents: false,
+      topLabel: null, bottomLabel: null, currency: null, cents: 'TRIM',
     })
     expect(wrapper.find('.source-list').text()).toContain('ETH Price')
   })
@@ -261,33 +261,29 @@ describe('Data Sources', () => {
     await wrapper.find('.source-form input[name="topLabel"]').setValue('MOCK')
     await wrapper.find('.source-form input[name="bottomLabel"]').setValue('USD')
     await wrapper.find('.source-form input[name="currency"]').setValue('$')
-    await wrapper.find('.source-form input[name="showCents"]').setValue(true)
+    await wrapper.find('.source-form select[name="cents"]').setValue('ALWAYS')
     await wrapper.find('.source-form').trigger('submit')
     await flushPromises()
 
     expect(dataSourceApi.createDataSource).toHaveBeenCalledWith({
       name: 'Mock', url: 'https://finnhub.io/api/v1/quote?symbol=MOCK', fieldPath: 'c',
-      topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', showCents: true, smallCents: false,
+      topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', cents: 'ALWAYS',
     })
     expect(wrapper.find('.source-form input[name="topLabel"]').element).toHaveProperty('value', '')
-    expect(wrapper.find('.source-form input[name="showCents"]').element).toHaveProperty('checked', false)
+    expect(wrapper.find('.source-form select[name="cents"]').element).toHaveProperty('value', 'TRIM')
   })
 
-  it('sends the small cents option and clears it after adding', async () => {
+  it('sends the small cents style', async () => {
     const wrapper = await mountApp()
 
     await wrapper.find('.source-form input[name="name"]').setValue('Mock')
     await wrapper.find('.source-form input[name="url"]').setValue('https://finnhub.io/api/v1/quote?symbol=MOCK')
     await wrapper.find('.source-form input[name="fieldPath"]').setValue('c')
-    await wrapper.find('.source-form input[name="smallCents"]').setValue(true)
-
-    expect(wrapper.find('.source-form input[name="showCents"]').attributes('disabled')).toBeDefined()
-
+    await wrapper.find('.source-form select[name="cents"]').setValue('SMALL')
     await wrapper.find('.source-form').trigger('submit')
     await flushPromises()
 
-    expect(dataSourceApi.createDataSource).toHaveBeenCalledWith(expect.objectContaining({ smallCents: true }))
-    expect(wrapper.find('.source-form input[name="smallCents"]').element).toHaveProperty('checked', false)
+    expect(dataSourceApi.createDataSource).toHaveBeenCalledWith(expect.objectContaining({ cents: 'SMALL' }))
   })
 
   it('keeps the entered values when adding a source fails', async () => {
@@ -308,7 +304,7 @@ describe('Data Sources', () => {
 
   it('shows each source\'s clock labels in the list', async () => {
     vi.mocked(dataSourceApi.listDataSources).mockResolvedValue([
-      { id: '3', name: 'Mock', url: 'https://example.com', fieldPath: 'c', topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', showCents: true },
+      { id: '3', name: 'Mock', url: 'https://example.com', fieldPath: 'c', topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', cents: 'ALWAYS' },
     ])
 
     const wrapper = await mountApp()

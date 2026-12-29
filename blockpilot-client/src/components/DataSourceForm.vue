@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
-import type { NewDataSource } from '../api/dataSourceApi'
+import type { CentsStyle, NewDataSource } from '../api/dataSourceApi'
 
 const props = defineProps<{
   /** Saves the source and resolves to whether it was saved, so the form knows to clear. */
@@ -14,8 +14,7 @@ const blankSource = () => ({
   topLabel: '',
   bottomLabel: '',
   currency: '',
-  showCents: false,
-  smallCents: false,
+  cents: 'TRIM' as CentsStyle,
 })
 
 const form = reactive(blankSource())
@@ -43,12 +42,12 @@ async function submit() {
       <input v-model="form.currency" name="currency" maxlength="1" placeholder="Currency, e.g. $" aria-label="Currency" />
     </fieldset>
     <label class="cents">
-      <input v-model="form.smallCents" name="smallCents" type="checkbox" />
-      Small cents in the last cell, like the clock's own prices
-    </label>
-    <label class="cents">
-      <input v-model="form.showCents" name="showCents" type="checkbox" :disabled="form.smallCents" />
-      Always show cents
+      Cents
+      <select v-model="form.cents" name="cents">
+        <option value="TRIM">Only when not zero (157.1)</option>
+        <option value="ALWAYS">Always (157.10)</option>
+        <option value="SMALL">Small in the last cell, like the clock's own prices</option>
+      </select>
     </label>
     <button type="submit">Add</button>
   </form>

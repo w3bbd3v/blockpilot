@@ -1,5 +1,11 @@
 import { getJson, postJson, ensureOk } from './http'
 
+/**
+ * How a number's cents are shown: TRIM drops trailing zeros (157.1), ALWAYS keeps two decimals
+ * (157.10), SMALL draws them small in the last cell, like the BlockClock's own prices.
+ */
+export type CentsStyle = 'TRIM' | 'ALWAYS' | 'SMALL'
+
 export interface DataSourceLabels {
   topLabel?: string | null
   bottomLabel?: string | null
@@ -11,9 +17,7 @@ export interface DataSource extends DataSourceLabels {
   name: string
   url: string
   fieldPath: string
-  showCents?: boolean
-  /** Cents drawn small at the top of the last cell, like the BlockClock's own prices. */
-  smallCents?: boolean
+  cents?: CentsStyle
 }
 
 export type NewDataSource = Omit<DataSource, 'id'>

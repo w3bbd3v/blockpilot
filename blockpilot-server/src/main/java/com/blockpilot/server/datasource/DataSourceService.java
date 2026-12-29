@@ -47,7 +47,7 @@ public class DataSourceService {
 
     private static BlockClockAction actionFor(DisplayFormat format, String value) {
         try {
-            return format.render(value).toAction(format.decoration());
+            return format.render(value);
         } catch (InvalidDisplayTextException e) {
             throw new UnusableRemoteValueException(
                 "\"" + value + "\" can't be shown on the BlockClock. " + e.getMessage(), e);
@@ -56,8 +56,7 @@ public class DataSourceService {
 
     private static DisplayFormat toDisplayFormat(CreateDataSourceRequest request) {
         try {
-            return DisplayFormat.of(request.topLabel(), request.bottomLabel(), request.currency(),
-                request.showCents(), request.smallCents());
+            return DisplayFormat.of(request.topLabel(), request.bottomLabel(), request.currency(), request.cents());
         } catch (IllegalArgumentException e) {
             throw new InvalidDataSourceException(e.getMessage(), e);
         }

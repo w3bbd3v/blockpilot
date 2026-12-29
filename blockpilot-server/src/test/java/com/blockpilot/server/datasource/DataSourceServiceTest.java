@@ -48,13 +48,13 @@ class DataSourceServiceTest {
     @Test
     void create_savesANormalizedDataSourceWithAGeneratedId() {
         DataSource result = service.create(
-            new CreateDataSourceRequest(" Mock ", " https://finnhub.io/api/v1/quote?symbol=MOCK ", " c ", "mock", "usd", " $ ", true, true));
+            new CreateDataSourceRequest(" Mock ", " https://finnhub.io/api/v1/quote?symbol=MOCK ", " c ", "mock", "usd", " $ ", CentsStyle.SMALL));
 
         assertThat(result.id()).isNotNull();
         assertThat(result.name()).isEqualTo("Mock");
         assertThat(result.url()).isEqualTo("https://finnhub.io/api/v1/quote?symbol=MOCK");
         assertThat(result.fieldPath()).isEqualTo("c");
-        assertThat(result.format()).isEqualTo(DisplayFormat.of("MOCK", "USD", "$", true, true));
+        assertThat(result.format()).isEqualTo(DisplayFormat.of("MOCK", "USD", "$", CentsStyle.SMALL));
         verify(repository).save(result);
     }
 
@@ -80,13 +80,13 @@ class DataSourceServiceTest {
 
     @Test
     void create_rejectsLabelsTheBlockClockCannotDraw() {
-        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "STOCK", null, null, false, false));
-        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", null, "SHR", null, false, false));
+        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "STOCK", null, null, CentsStyle.TRIM));
+        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", null, "SHR", null, CentsStyle.TRIM));
     }
 
     @Test
     void create_rejectsCurrencyThatIsNotOneCharacter() {
-        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "MOCK", null, "USD", false, false));
+        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "MOCK", null, "USD", CentsStyle.TRIM));
     }
 
     @Test
@@ -99,7 +99,7 @@ class DataSourceServiceTest {
 
     @Test
     void fetchAndDisplay_showsTheFormattedValueWithItsLabels() {
-        DataSource source = given(source(DisplayFormat.of("MOCK", "USD", "$", true, false)), "157.05");
+        DataSource source = given(source(DisplayFormat.of("MOCK", "USD", "$", CentsStyle.ALWAYS)), "157.05");
 
         service.fetchAndDisplay(source.id());
 
@@ -117,7 +117,7 @@ class DataSourceServiceTest {
 
     @Test
     void fetchAndDisplay_withSmallCents_sendsTheCentsAfterThePrice() {
-        DataSource source = given(source(DisplayFormat.of("MOCK", "USD", "$", false, true)), "1557.9");
+        DataSource source = given(source(DisplayFormat.of("MOCK", "USD", "$", CentsStyle.SMALL)), "1557.9");
 
         service.fetchAndDisplay(source.id());
 
@@ -128,7 +128,7 @@ class DataSourceServiceTest {
 
     @Test
     void fetchAndDisplay_withoutSmallCents_leavesTheLastCellAlone() {
-        DataSource source = given(source(DisplayFormat.of("MOCK", "USD", "$", true, false)), "157.05");
+        DataSource source = given(source(DisplayFormat.of("MOCK", "USD", "$", CentsStyle.ALWAYS)), "157.05");
 
         service.fetchAndDisplay(source.id());
 
@@ -156,7 +156,7 @@ class DataSourceServiceTest {
 
     @Test
     void fetchAndDisplay_textTooLongForTheClock_throwsUnusableValue() {
-        DataSource source = given(source(DisplayFormat.of("MOCK", null, null, false, false)), "Bitcoin");
+        DataSource source = given(source(DisplayFormat.of("MOCK", null, null, CentsStyle.TRIM)), "Bitcoin");
 
         assertThatThrownBy(() -> service.fetchAndDisplay(source.id()))
             .isInstanceOf(UnusableRemoteValueException.class)
@@ -194,7 +194,7 @@ class DataSourceServiceTest {
     }
 
     private static CreateDataSourceRequest request(String name, String url, String fieldPath) {
-        return new CreateDataSourceRequest(name, url, fieldPath, null, null, null, false, false);
+        return new CreateDataSourceRequest(name, url, fieldPath, null, null, null, CentsStyle.TRIM);
     }
 
     private void assertInvalid(CreateDataSourceRequest request) {
