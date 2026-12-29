@@ -1,8 +1,9 @@
 package com.blockpilot.server.datasource;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+
+import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,7 +25,7 @@ class DisplayValueFormatterTest {
         "1570.95, 6, 1570.95",
     })
     void fitNumber_roundsToTheFreePositions(String raw, int positions, String expected) {
-        assertThat(DisplayValueFormatter.fitNumber(raw, positions, 0)).contains(expected);
+        assertThat(DisplayValueFormatter.fitNumber(new BigDecimal(raw), positions, 0)).isEqualTo(expected);
     }
 
     @ParameterizedTest
@@ -41,11 +42,6 @@ class DisplayValueFormatterTest {
         "-3.1, 5, -3.10",
     })
     void fitNumber_keepsMinimumDecimalsWhenThereIsRoom(String raw, int positions, String expected) {
-        assertThat(DisplayValueFormatter.fitNumber(raw, positions, 2)).contains(expected);
-    }
-
-    @Test
-    void fitNumber_isEmptyForText() {
-        assertThat(DisplayValueFormatter.fitNumber("HODL", 7, 0)).isEmpty();
+        assertThat(DisplayValueFormatter.fitNumber(new BigDecimal(raw), positions, 2)).isEqualTo(expected);
     }
 }

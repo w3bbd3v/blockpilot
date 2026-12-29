@@ -24,15 +24,15 @@ class DataSourceControllerTest {
 
     @Test
     void create_returnsTheCreatedSourceWithFlatLabels() {
-        var request = new CreateDataSourceRequest("MOCK Share Price", "https://api.example.com", "MOCK.usd", "MOCK", "USD", "$", true, true);
+        var request = new CreateDataSourceRequest("MOCK Share Price", "https://api.example.com", "MOCK.usd", "MOCK", "USD", "$", CentsStyle.SMALL);
         var created = new DataSource(UUID.randomUUID(), "MOCK Share Price", "https://api.example.com", "MOCK.usd",
-            DisplayFormat.of("MOCK", "USD", "$", true, true));
+            DisplayFormat.of("MOCK", "USD", "$", CentsStyle.SMALL));
         when(service.create(request)).thenReturn(created);
 
         DataSourceResponse response = controller.create(request);
 
         assertThat(response).isEqualTo(new DataSourceResponse(created.id(), "MOCK Share Price", "https://api.example.com",
-            "MOCK.usd", "MOCK", "USD", "$", true, true));
+            "MOCK.usd", "MOCK", "USD", "$", CentsStyle.SMALL));
     }
 
     @Test
@@ -41,7 +41,7 @@ class DataSourceControllerTest {
         when(service.findAll()).thenReturn(List.of(source));
 
         assertThat(controller.list()).containsExactly(new DataSourceResponse(source.id(), "MOCK",
-            "https://api.example.com", "price", null, null, null, false, false));
+            "https://api.example.com", "price", null, null, null, CentsStyle.TRIM));
     }
 
     @Test

@@ -25,7 +25,7 @@ describe('dataSourceApi', () => {
 
     const newSource = {
       name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd',
-      topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', showCents: true,
+      topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', cents: 'ALWAYS' as const,
     }
 
     await expect(createDataSource(newSource)).resolves.toEqual(source)
