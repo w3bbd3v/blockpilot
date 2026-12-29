@@ -2,6 +2,7 @@ package com.blockpilot.server.datasource;
 
 import com.blockpilot.server.blockclock.BlockClockBusyException;
 import com.blockpilot.server.blockclock.BlockClockClient;
+import com.blockpilot.server.blockclock.CellPosition;
 import com.blockpilot.server.blockclock.Decoration;
 import com.blockpilot.server.blockclock.DisplayText;
 import com.blockpilot.server.blockclock.OverUnderText;
@@ -120,7 +121,7 @@ class DataSourceServiceTest {
 
         var order = inOrder(blockClockClient);
         order.verify(blockClockClient).showText(new DisplayText("$1557"), new Decoration("MOCK", "USD"));
-        order.verify(blockClockClient).showOverUnder(new OverUnderText(6, ".90", ""));
+        order.verify(blockClockClient).showOverUnder(new OverUnderText(new CellPosition(6), ".90", ""));
     }
 
     @Test

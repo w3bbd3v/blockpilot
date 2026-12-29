@@ -1,19 +1,15 @@
 package com.blockpilot.server.blockclock;
 
 /**
- * Small text drawn over and under each other in one cell, numbered 0 (far left) to 6 (far right).
+ * Small text drawn over and under each other in one cell.
  * Either part may be empty; the device fits about 4 characters in each, sometimes 5.
  */
-public record OverUnderText(int position, String over, String under) {
-
-    public static final int LAST_POSITION = DisplayText.CELLS - 1;
+public record OverUnderText(CellPosition position, String over, String under) {
 
     private static final int MAX_LENGTH = 5;
 
     public OverUnderText {
-        if (position < 0 || position > LAST_POSITION) {
-            throw new InvalidDisplayTextException("Position must be between 0 and " + LAST_POSITION);
-        }
+        CellPosition.required(position);
         over = over == null ? "" : over;
         under = under == null ? "" : under;
         if (over.isEmpty() && under.isEmpty()) {
