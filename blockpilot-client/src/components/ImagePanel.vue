@@ -3,12 +3,10 @@ import { ref } from 'vue'
 import { showImage } from '../api/displayApi'
 import { BLOCKCLOCK_IMAGES, imageLabel, type BlockClockImageName } from '../blockClockImages'
 import { DISPLAY_CELLS } from '../displayCells'
-import { useStatusAction } from '../useStatusAction'
-import { useDisplayStatus } from '../displayStatus'
+import { useDisplayAction } from '../displayStatus'
 
 // The BlockClock accepts images while text updates are rate limited, so images have no countdown.
-const { message, run } = useStatusAction()
-const { refresh } = useDisplayStatus()
+const { message, changeDisplay } = useDisplayAction()
 const cells = Array.from({ length: DISPLAY_CELLS }, (_, position) => position)
 const position = ref(0)
 const image = ref<BlockClockImageName>('bitcoin')
@@ -18,8 +16,7 @@ const cellLabel = (position: number) =>
 
 async function send() {
   const shown = { position: position.value, image: image.value }
-  const sent = await run(() => showImage(shown.position, shown.image), `Showing ${imageLabel(shown.image)} in cell ${shown.position + 1}`)
-  if (sent) await refresh()
+  await changeDisplay(() => showImage(shown.position, shown.image), `Showing ${imageLabel(shown.image)} in cell ${shown.position + 1}`)
 }
 </script>
 
