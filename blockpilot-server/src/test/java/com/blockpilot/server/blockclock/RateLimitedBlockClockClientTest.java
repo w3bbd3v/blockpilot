@@ -55,14 +55,16 @@ class RateLimitedBlockClockClientTest {
     }
 
     @Test
-    void keepsTheLightsUsableWhileTheDisplayIsBusy() {
+    void keepsLightsImagesAndActionsUsableWhileTheDisplayIsBusy() {
         deviceIsBusyFor(HODL, 54);
 
         client.execute(new SetColor("00FF00"));
         client.execute(new ShowOverUnder(new OverUnderText(CellPosition.LAST, ".90", "")));
+        client.execute(new ShowImage(new ImagePlacement(CellPosition.LAST, BlockClockImage.BITCOIN)));
         client.execute(new Reboot());
 
         verify(device).execute(new SetColor("00FF00"));
+        verify(device).execute(new ShowImage(new ImagePlacement(CellPosition.LAST, BlockClockImage.BITCOIN)));
         verify(device).execute(new Reboot());
     }
 

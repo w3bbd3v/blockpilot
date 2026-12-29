@@ -7,8 +7,9 @@ public record ShowImage(ImagePlacement placement) implements BlockClockCommand<V
         return "/api/image/" + placement.position().index() + "/" + placement.image().apiName();
     }
 
+    /** The BlockClock accepts images while text updates are rate limited (firmware 1.2.3). */
     @Override
     public RateLimit rateLimit() {
-        return RateLimit.DISPLAY;
+        return RateLimit.NONE;
     }
 }
