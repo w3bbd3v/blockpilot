@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { reboot, powerDown, pauseUpdates, resumeUpdates, setUpdateRate } from '../api/adminApi'
+import {
+  reboot, powerDown, pauseUpdates, resumeUpdates, setUpdateRate, checkFirmware, describeFirmware,
+  type FirmwareCheck,
+} from '../api/adminApi'
 import { useStatusAction } from '../useStatusAction'
 
 const confirmations = {
@@ -23,6 +26,12 @@ type Confirmation = keyof typeof confirmations
 const confirming = ref<Confirmation | null>(null)
 const { status, message, working, run } = useStatusAction()
 const rateMinutes = ref(60)
+const firmware = ref<FirmwareCheck | null>(null)
+
+function checkForFirmware() {
+  firmware.value = null
+  return run(async () => (firmware.value = await checkFirmware()), describeFirmware)
+}
 
 function setRate() {
   const minutes = rateMinutes.value
@@ -75,6 +84,12 @@ function confirm(confirmation: Confirmation) {
         </label>
         <button type="submit" :disabled="working">Set rate</button>
       </form>
+      <div class="actions">
+        <button class="firmware" :disabled="working" @click="checkForFirmware">Check for firmware updates</button>
+        <a v-if="firmware?.updateAvailable" class="changelog" :href="firmware.changeLogUrl" target="_blank" rel="noopener">
+          What's new
+        </a>
+      </div>
       <div class="actions">
         <button class="reboot" :disabled="working" @click="ask('reboot')">Reboot BlockClock</button>
         <button class="powerdown" :disabled="working" @click="ask('powerdown')">Power down BlockClock</button>

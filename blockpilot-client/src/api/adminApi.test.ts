@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { reboot, powerDown, pauseUpdates, resumeUpdates, setUpdateRate } from './adminApi'
+import { reboot, powerDown, pauseUpdates, resumeUpdates, setUpdateRate, checkFirmware, describeFirmware, type FirmwareCheck } from './adminApi'
 
 describe('reboot', () => {
   beforeEach(() => {
@@ -99,5 +99,48 @@ describe('powerDown', () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
 
     await expect(powerDown()).rejects.toThrow('Failed to power down the BlockClock: 500')
+  })
+})
+
+const upToDate: FirmwareCheck = {
+  installed: '1.2.3', latest: '1.2.3', released: '2024-12-11', updateAvailable: false,
+  changeLogUrl: 'https://blockclockmini.com/firmware/ChangeLog.html',
+}
+
+describe('checkFirmware', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('GETs /api/admin/firmware', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(upToDate), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+
+    await expect(checkFirmware()).resolves.toEqual(upToDate)
+    expect(fetch).toHaveBeenCalledWith('/api/admin/firmware')
+  })
+
+  it('shows the server\'s reason when the releases can\'t be read', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(
+      JSON.stringify({ message: "Couldn't read the firmware releases at https://blockclockmini.com/firmware/signatures.txt" }),
+      { status: 502, headers: { 'Content-Type': 'application/json' } },
+    ))
+
+    await expect(checkFirmware()).rejects.toThrow("Couldn't read the firmware releases")
+  })
+})
+
+describe('describeFirmware', () => {
+  it('says when the BlockClock is up to date', () => {
+    expect(describeFirmware(upToDate)).toBe('Firmware 1.2.3 is up to date (latest released 2024-12-11).')
+  })
+
+  it('says when newer firmware is available and where to install it', () => {
+    expect(describeFirmware({ ...upToDate, installed: '1.2.2', updateAvailable: true })).toBe(
+      "Firmware 1.2.3 is available (released 2024-12-11); this BlockClock has 1.2.2. Install it from the BlockClock's System Settings page.")
+  })
+
+  it('still names the newest version when the BlockClock did not report its own', () => {
+    expect(describeFirmware({ ...upToDate, installed: null })).toBe(
+      "The newest firmware is 1.2.3 (released 2024-12-11); the BlockClock didn't report its version.")
   })
 })
