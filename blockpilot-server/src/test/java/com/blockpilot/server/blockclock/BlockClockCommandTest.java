@@ -23,7 +23,7 @@ class BlockClockCommandTest {
             arguments(new ShowText(new DisplayText("157.05"), new Decoration("MOCK", "USD")),
                 "/api/show/text/_157.05?pair=MOCK/USD", RateLimit.DISPLAY),
             arguments(new ShowImage(new ImagePlacement(new CellPosition(5), BlockClockImage.OD_WORDMARK)),
-                "/api/image/5/od_wordmark", RateLimit.DISPLAY),
+                "/api/image/5/od_wordmark", RateLimit.NONE),
             arguments(new ShowOverUnder(new OverUnderText(CellPosition.LAST, ".90", "")), "/api/ou_text/6/.90/", RateLimit.NONE),
             arguments(new Reboot(), "/api/action/reboot", RateLimit.NONE),
             arguments(new PowerDown(), "/api/action/powerdown", RateLimit.NONE),

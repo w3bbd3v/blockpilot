@@ -197,18 +197,20 @@ describe('Display Image', () => {
     expect(wrapper.find('.image-form select[name="image"] option[value="comma"]').text()).toBe('Comma')
   })
 
-  it('shares the display rate limit with text', async () => {
+  it('keeps images usable while text updates are rate limited', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    vi.mocked(displayApi.showImage).mockRejectedValue(new BlockClockBusyError(4))
+    vi.mocked(displayApi.showText).mockRejectedValue(new BlockClockBusyError(30))
 
     const wrapper = await mountApp()
+    await submitText(wrapper)
+    expect(wrapper.find('.text-form button').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.image-form button').attributes('disabled')).toBeUndefined()
+
     await wrapper.find('.image-form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper.find('.image-section .status').text()).toBe('The BlockClock is busy. Try again in 4 seconds.')
-    expect(wrapper.find('.image-form button').attributes('disabled')).toBeDefined()
-    expect(wrapper.find('.text-form button').attributes('disabled')).toBeDefined()
-    expect(wrapper.find('.presets button').attributes('disabled')).toBeUndefined()
+    expect(displayApi.showImage).toHaveBeenCalledWith(0, 'bitcoin')
+    expect(wrapper.find('.image-section .status').text()).toBe('Showing Bitcoin in cell 1')
     vi.useRealTimers()
   })
 })
