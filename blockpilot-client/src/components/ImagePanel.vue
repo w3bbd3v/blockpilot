@@ -4,9 +4,11 @@ import { showImage } from '../api/displayApi'
 import { BLOCKCLOCK_IMAGES, imageLabel, type BlockClockImageName } from '../blockClockImages'
 import { DISPLAY_CELLS } from '../displayCells'
 import { useStatusAction } from '../useStatusAction'
+import { useDisplayStatus } from '../displayStatus'
 
 // The BlockClock accepts images while text updates are rate limited, so images have no countdown.
 const { message, run } = useStatusAction()
+const { refresh } = useDisplayStatus()
 const cells = Array.from({ length: DISPLAY_CELLS }, (_, position) => position)
 const position = ref(0)
 const image = ref<BlockClockImageName>('bitcoin')
@@ -14,9 +16,10 @@ const image = ref<BlockClockImageName>('bitcoin')
 const cellLabel = (position: number) =>
   `${position + 1}${position === 0 ? ' (left)' : position === DISPLAY_CELLS - 1 ? ' (right)' : ''}`
 
-function send() {
+async function send() {
   const shown = { position: position.value, image: image.value }
-  return run(() => showImage(shown.position, shown.image), `Showing ${imageLabel(shown.image)} in cell ${shown.position + 1}`)
+  const sent = await run(() => showImage(shown.position, shown.image), `Showing ${imageLabel(shown.image)} in cell ${shown.position + 1}`)
+  if (sent) await refresh()
 }
 </script>
 

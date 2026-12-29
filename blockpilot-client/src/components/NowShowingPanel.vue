@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { computed, onMounted } from 'vue'
+import { useDisplayStatus } from '../displayStatus'
+import { describeShowing, parseCells } from '../nowShowing'
+
+const { status, message, working, refresh } = useDisplayStatus()
+
+const cells = computed(() => parseCells(status.value?.cells ?? []))
+const caption = computed(() => (status.value ? describeShowing(status.value) : ''))
+
+onMounted(refresh)
+</script>
+
+<template>
+  <section class="now-showing-section">
+    <h2>Now Showing</h2>
+
+    <div class="cells" role="img" :aria-label="caption ? `BlockClock: ${caption}` : 'BlockClock'">
+      <div v-for="(cell, i) in cells" :key="i" class="cell" :class="[cell.kind, { 'over-only': cell.kind === 'pair' && !cell.under }]">
+        <template v-if="cell.kind === 'pair'">
+          <span class="over">{{ cell.over }}</span>
+          <span v-if="cell.over && cell.under" class="line" />
+          <span class="under">{{ cell.under }}</span>
+        </template>
+        <span v-else-if="cell.kind === 'image'" class="image-name" :title="cell.name">{{ cell.label }}</span>
+        <span v-else-if="cell.kind === 'character'">{{ cell.text }}</span>
+      </div>
+    </div>
+
+    <div class="details">
+      <span v-if="caption" class="caption">{{ caption }}</span>
+      <button class="refresh" :disabled="working" @click="refresh">Refresh</button>
+    </div>
+
+    <p v-if="message" class="status" role="status">{{ message }}</p>
+  </section>
+</template>
+
+<style scoped>
+.cells {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.35rem;
+  padding: 0.6rem;
+  background: #1b1b1b;
+  border-radius: 0.5rem;
+}
+
+.cell {
+  aspect-ratio: 3 / 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #0b0b0b;
+  border: 1px solid #a07c45;
+  border-radius: 0.2rem;
+  color: #f4f4f4;
+  overflow: hidden;
+}
+
+.character {
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.pair {
+  font-size: 0.8rem;
+  font-weight: 600;
+  gap: 0.2rem;
+}
+
+/* Small cents (".43") sit high in the cell, as the BlockClock draws them. */
+.pair.over-only {
+  justify-content: flex-start;
+  padding-top: 0.6rem;
+  font-size: 1rem;
+}
+
+.pair .line {
+  width: 80%;
+  border-top: 2px solid #f4f4f4;
+}
+
+.image .image-name {
+  font-size: 0.6rem;
+  font-style: italic;
+  text-align: center;
+  color: #d8c49a;
+  padding: 0 0.1rem;
+}
+
+.details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.caption {
+  font-size: 0.875rem;
+  color: #555;
+}
+</style>

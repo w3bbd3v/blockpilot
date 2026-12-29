@@ -2,10 +2,12 @@ package com.blockpilot.server.display;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
 import com.blockpilot.server.blockclock.BlockClockImage;
+import com.blockpilot.server.blockclock.BlockClockStatus;
 import com.blockpilot.server.blockclock.CellPosition;
 import com.blockpilot.server.blockclock.DisplayText;
 import com.blockpilot.server.blockclock.FlashLights;
 import com.blockpilot.server.blockclock.FlashResult;
+import com.blockpilot.server.blockclock.GetStatus;
 import com.blockpilot.server.blockclock.ImagePlacement;
 import com.blockpilot.server.blockclock.InvalidCellPositionException;
 import com.blockpilot.server.blockclock.InvalidDisplayTextException;
@@ -15,6 +17,8 @@ import com.blockpilot.server.blockclock.ShowImage;
 import com.blockpilot.server.blockclock.ShowText;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -125,5 +129,13 @@ class DisplayControllerTest {
             .hasMessage("Position must be between 0 and 6");
 
         verifyNoInteractions(blockClockClient);
+    }
+
+    @Test
+    void status_returnsWhatTheBlockClockIsShowing() {
+        var status = new BlockClockStatus("1.2.3", null, null, List.of("/MOCK/USD", "$", "1", "5", "7.", "0", "5"), false, false);
+        when(blockClockClient.execute(new GetStatus())).thenReturn(status);
+
+        assertThat(controller.status()).isEqualTo(status);
     }
 }

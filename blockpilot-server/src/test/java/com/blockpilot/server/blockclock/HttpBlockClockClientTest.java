@@ -204,4 +204,16 @@ class HttpBlockClockClientTest {
 
         assertThat(device.requestLines()).containsExactly("GET /api/ou_text/6/.90/ HTTP/1.1");
     }
+
+    @Test
+    void getStatus_readsTheDevicesReply() throws IOException {
+        HttpBlockClockClient client = clientFor("secret", "secret");
+        device.respondWith(200, "{\"version\": \"1.2.3\", \"rendered\": {\"contents\": [\"/MOCK/USD\", \"$\", \"1\"]}}");
+
+        BlockClockStatus status = client.execute(new GetStatus());
+
+        assertThat(status.version()).isEqualTo("1.2.3");
+        assertThat(status.cells()).containsExactly("/MOCK/USD", "$", "1");
+        assertThat(device.requestLines()).containsExactly("GET /api/status HTTP/1.1");
+    }
 }
