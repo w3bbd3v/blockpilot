@@ -12,7 +12,7 @@ the way the clock does. Each file is named after the image's API name (`/api/ima
 |---|---|
 | `yellow_stars`, `yellow_1`, `honey`, `bitcoin`, `litecoin`, `comma`, `dot` | Cropped from photos of a BlockClock mini (firmware 1.2.3) showing each image, straightened and turned black and white. `comma` and `dot` sit low on the right, as the clock draws them. |
 | `register` | Redrawn from the photo: nine straight, evenly spaced lines at the positions and thickness measured there. |
-| `od_wordmark` | The wordmark's letters lifted from the photo and smoothed, on an even grey panel (the clock shows this image on grey). |
+| `od_wordmark` | The wordmark's letters lifted from the photo and smoothed, across the top on black like the other images. |
 | `bar` | Drawn to match the divider line the clock shows. |
 
 The pictured artwork is Coinkite's, captured from our own device for this local preview.

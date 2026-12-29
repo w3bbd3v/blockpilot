@@ -50,7 +50,8 @@ onMounted(refresh)
 }
 
 .cell {
-  aspect-ratio: 3 / 5;
+  /* The same shape as the pictures in assets/blockclock-images (216 x 400), so none are cropped. */
+  aspect-ratio: 216 / 400;
   display: flex;
   flex-direction: column;
   align-items: center;
