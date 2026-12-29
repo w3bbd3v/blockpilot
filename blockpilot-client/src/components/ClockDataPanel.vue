@@ -2,12 +2,11 @@
 import { ref, computed, watch } from 'vue'
 import { pickTag, pickNext, redraw } from '../api/displayApi'
 import { useDisplayRateLimit } from '../rateLimits'
-import { useStatusAction } from '../useStatusAction'
-import { useDisplayStatus } from '../displayStatus'
+import { useDisplayStatus, useDisplayAction } from '../displayStatus'
 
 const display = useDisplayRateLimit()
-const { message, working, run } = useStatusAction(display)
-const { status, refresh } = useDisplayStatus()
+const { message, working, changeDisplay } = useDisplayAction(display)
+const { status } = useDisplayStatus()
 const tags = computed(() => status.value?.tags ?? [])
 const tag = ref('')
 
@@ -20,16 +19,12 @@ watch(tags, (listed) => {
 const tagLabel = (option: string) => (option === status.value?.showing ? `${option} (showing)` : option)
 const disabled = computed(() => working.value || display.busy.value)
 
-async function send(action: () => Promise<void>, success: string) {
-  if (await run(action, success)) await refresh()
-}
-
 const show = () => {
   const picked = tag.value
-  return send(() => pickTag(picked), `Showing ${picked}`)
+  return changeDisplay(() => pickTag(picked), `Showing ${picked}`)
 }
-const next = () => send(pickNext, 'Showing the next data tag')
-const redrawCurrent = () => send(redraw, 'Redrawing the current data tag')
+const next = () => changeDisplay(pickNext, 'Showing the next data tag')
+const redrawCurrent = () => changeDisplay(redraw, 'Redrawing the current data tag')
 </script>
 
 <template>

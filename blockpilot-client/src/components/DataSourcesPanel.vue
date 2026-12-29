@@ -5,13 +5,11 @@ import {
   type DataSource, type NewDataSource,
 } from '../api/dataSourceApi'
 import { useDisplayRateLimit } from '../rateLimits'
-import { useStatusAction } from '../useStatusAction'
-import { useDisplayStatus } from '../displayStatus'
+import { useDisplayAction } from '../displayStatus'
 import DataSourceForm from './DataSourceForm.vue'
 
 const display = useDisplayRateLimit()
-const { message, run } = useStatusAction(display)
-const { refresh } = useDisplayStatus()
+const { message, run, changeDisplay } = useDisplayAction(display)
 const sources = ref<DataSource[]>([])
 
 onMounted(() => run(async () => {
@@ -22,9 +20,7 @@ const add = (source: NewDataSource) => run(async () => {
   sources.value.push(await createDataSource(source))
 })
 
-async function show(id: string) {
-  if (await run(() => displayDataSource(id), 'Displaying on BlockClock')) await refresh()
-}
+const show = (id: string) => changeDisplay(() => displayDataSource(id), 'Displaying on BlockClock')
 </script>
 
 <template>

@@ -142,6 +142,18 @@ describe('Now Showing', () => {
     expect(displayApi.getStatus).toHaveBeenCalledTimes(3)
   })
 
+  it('refreshes after the clock\'s own data is picked, but not after a pick fails', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.clock-data-section .next').trigger('click')
+    await flushPromises()
+    expect(displayApi.getStatus).toHaveBeenCalledTimes(2)
+
+    vi.mocked(displayApi.redraw).mockRejectedValue(new Error('Could not reach the BlockClock at http://192.168.1.2'))
+    await wrapper.find('.clock-data-section .redraw').trigger('click')
+    await flushPromises()
+    expect(displayApi.getStatus).toHaveBeenCalledTimes(2)
+  })
+
   it('says why when the display can\'t be read', async () => {
     vi.mocked(displayApi.getStatus).mockRejectedValue(new Error('Could not reach the BlockClock at http://192.168.1.2'))
 
@@ -359,6 +371,18 @@ describe('Data Sources', () => {
       topLabel: null, bottomLabel: null, currency: null, cents: 'TRIM',
     })
     expect(wrapper.find('.source-list').text()).toContain('ETH Price')
+  })
+
+  it('doesn\'t read the display again for loading or adding data sources, which don\'t change it', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.source-form input[name="name"]').setValue('MOCK Share Price')
+    await wrapper.find('.source-form input[name="url"]').setValue('https://example.com')
+    await wrapper.find('.source-form input[name="fieldPath"]').setValue('MOCK.usd')
+    await wrapper.find('.source-form').trigger('submit')
+    await flushPromises()
+
+    expect(dataSourceApi.createDataSource).toHaveBeenCalledOnce()
+    expect(displayApi.getStatus).toHaveBeenCalledOnce()
   })
 
   it('sends the optional clock labels with a new data source', async () => {
