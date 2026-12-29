@@ -33,6 +33,8 @@ Common Gradle config (Java toolchain, JUnit platform, repositories) lives in the
 
 A **command** is a named, reusable sequence of one or more BLOCKCLOCK API calls fired together as a single logical action. Commands can be triggered on-demand or run on a cron/interval schedule. Third-party HTTP data sources can be fetched and formatted before being pushed to the device.
 
+In code, each BLOCKCLOCK API call is a `BlockClockCommand` record in `com.blockpilot.server.blockclock` (e.g. `ShowText`, `SetColor`, `Reboot`): it knows its path, which `RateLimit` it counts against, and how to read the reply. `BlockClockClient` has one method, `execute(command)`. Several calls that belong together go in a `CommandSequence`; run any `BlockClockAction` with `action.runOn(client)`. To support a new device endpoint, add a command record — not a client method.
+
 ## Style
 
 Follow Clean Code practices. Only comment complex code — no obvious or redundant comments.

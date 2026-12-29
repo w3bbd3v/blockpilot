@@ -4,11 +4,15 @@ import com.blockpilot.server.blockclock.BlockClockClient;
 import com.blockpilot.server.blockclock.BlockClockImage;
 import com.blockpilot.server.blockclock.CellPosition;
 import com.blockpilot.server.blockclock.DisplayText;
+import com.blockpilot.server.blockclock.FlashLights;
 import com.blockpilot.server.blockclock.FlashResult;
 import com.blockpilot.server.blockclock.ImagePlacement;
 import com.blockpilot.server.blockclock.InvalidCellPositionException;
-import com.blockpilot.server.blockclock.InvalidImageException;
 import com.blockpilot.server.blockclock.InvalidDisplayTextException;
+import com.blockpilot.server.blockclock.InvalidImageException;
+import com.blockpilot.server.blockclock.SetColor;
+import com.blockpilot.server.blockclock.ShowImage;
+import com.blockpilot.server.blockclock.ShowText;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -34,21 +38,21 @@ class DisplayControllerTest {
     void setColor_delegatesToClientWithHexColor() {
         controller.setColor(new ColorRequest("FF0000"));
 
-        verify(blockClockClient).setColor("FF0000");
+        verify(blockClockClient).execute(new SetColor("FF0000"));
     }
 
     @Test
     void showText_delegatesToClientWithText() {
         controller.showText(new TextRequest("HODL"));
 
-        verify(blockClockClient).showText(new DisplayText("HODL"));
+        verify(blockClockClient).execute(new ShowText(new DisplayText("HODL")));
     }
 
     @Test
     void showText_allowsSpaces() {
         controller.showText(new TextRequest("A pear"));
 
-        verify(blockClockClient).showText(new DisplayText("A pear"));
+        verify(blockClockClient).execute(new ShowText(new DisplayText("A pear")));
     }
 
     @Test
@@ -86,14 +90,14 @@ class DisplayControllerTest {
 
     @Test
     void flashLights_reportsThatTheLightsFlashed() {
-        when(blockClockClient.flashLights()).thenReturn(FlashResult.FLASHED);
+        when(blockClockClient.execute(new FlashLights())).thenReturn(FlashResult.FLASHED);
 
         assertThat(controller.flashLights()).isEqualTo(new FlashResponse(true));
     }
 
     @Test
     void flashLights_reportsWhenFlashingIsTurnedOffOnTheBlockClock() {
-        when(blockClockClient.flashLights()).thenReturn(FlashResult.DISABLED);
+        when(blockClockClient.execute(new FlashLights())).thenReturn(FlashResult.DISABLED);
 
         assertThat(controller.flashLights()).isEqualTo(new FlashResponse(false));
     }
@@ -102,7 +106,7 @@ class DisplayControllerTest {
     void showImage_placesTheImageInTheCell() {
         controller.showImage(new ImageRequest(3, "bitcoin"));
 
-        verify(blockClockClient).showImage(new ImagePlacement(new CellPosition(3), BlockClockImage.BITCOIN));
+        verify(blockClockClient).execute(new ShowImage(new ImagePlacement(new CellPosition(3), BlockClockImage.BITCOIN)));
     }
 
     @Test

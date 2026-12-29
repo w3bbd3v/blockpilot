@@ -1,6 +1,11 @@
 package com.blockpilot.server.admin;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
+import com.blockpilot.server.blockclock.PauseUpdates;
+import com.blockpilot.server.blockclock.PowerDown;
+import com.blockpilot.server.blockclock.Reboot;
+import com.blockpilot.server.blockclock.ResumeUpdates;
+import com.blockpilot.server.blockclock.SetUpdateRate;
 import com.blockpilot.server.blockclock.UpdateRate;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,30 +27,30 @@ public class AdminController {
     @PostMapping("/reboot")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reboot() {
-        blockClockClient.reboot();
+        blockClockClient.execute(new Reboot());
     }
 
     @PostMapping("/powerdown")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void powerDown() {
-        blockClockClient.powerDown();
+        blockClockClient.execute(new PowerDown());
     }
 
     @PostMapping("/pause")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void pauseUpdates() {
-        blockClockClient.pauseUpdates();
+        blockClockClient.execute(new PauseUpdates());
     }
 
     @PostMapping("/resume")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resumeUpdates() {
-        blockClockClient.resumeUpdates();
+        blockClockClient.execute(new ResumeUpdates());
     }
 
     @PostMapping("/update-rate")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void setUpdateRate(@RequestBody UpdateRateRequest request) {
-        blockClockClient.setUpdateRate(new UpdateRate(request.rateMinutes()));
+        blockClockClient.execute(new SetUpdateRate(new UpdateRate(request.rateMinutes())));
     }
 }

@@ -6,6 +6,8 @@ import com.blockpilot.server.blockclock.CellPosition;
 import com.blockpilot.server.blockclock.Decoration;
 import com.blockpilot.server.blockclock.DisplayText;
 import com.blockpilot.server.blockclock.OverUnderText;
+import com.blockpilot.server.blockclock.ShowOverUnder;
+import com.blockpilot.server.blockclock.ShowText;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -101,7 +103,7 @@ class DataSourceServiceTest {
 
         service.fetchAndDisplay(source.id());
 
-        verify(blockClockClient).showText(new DisplayText("$157.05"), new Decoration("MOCK", "USD"));
+        verify(blockClockClient).execute(new ShowText(new DisplayText("$157.05"), new Decoration("MOCK", "USD")));
     }
 
     @Test
@@ -110,7 +112,7 @@ class DataSourceServiceTest {
 
         service.fetchAndDisplay(source.id());
 
-        verify(blockClockClient).showText(new DisplayText("A pear"), Decoration.NONE);
+        verify(blockClockClient).execute(new ShowText(new DisplayText("A pear"), Decoration.NONE));
     }
 
     @Test
@@ -120,8 +122,8 @@ class DataSourceServiceTest {
         service.fetchAndDisplay(source.id());
 
         var order = inOrder(blockClockClient);
-        order.verify(blockClockClient).showText(new DisplayText("$1557"), new Decoration("MOCK", "USD"));
-        order.verify(blockClockClient).showOverUnder(new OverUnderText(new CellPosition(6), ".90", ""));
+        order.verify(blockClockClient).execute(new ShowText(new DisplayText("$1557"), new Decoration("MOCK", "USD")));
+        order.verify(blockClockClient).execute(new ShowOverUnder(new OverUnderText(new CellPosition(6), ".90", "")));
     }
 
     @Test
@@ -130,7 +132,7 @@ class DataSourceServiceTest {
 
         service.fetchAndDisplay(source.id());
 
-        verify(blockClockClient, never()).showOverUnder(any());
+        verify(blockClockClient, never()).execute(any(ShowOverUnder.class));
     }
 
     @Test
@@ -169,14 +171,14 @@ class DataSourceServiceTest {
         when(reader.read(source)).thenThrow(new RemoteSourceUnavailableException("down", null));
 
         assertThatThrownBy(() -> service.fetchAndDisplay(source.id())).isInstanceOf(RemoteSourceUnavailableException.class);
-        verify(blockClockClient, never()).showText(any(), any());
+        verify(blockClockClient, never()).execute(any());
     }
 
     @Test
     void fetchAndDisplay_letsBlockClockRateLimitThrough() {
         DataSource source = given(source(DisplayFormat.PLAIN), "45000");
         doThrow(new BlockClockBusyException(Duration.ofSeconds(54)))
-            .when(blockClockClient).showText(new DisplayText("45000"), Decoration.NONE);
+            .when(blockClockClient).execute(new ShowText(new DisplayText("45000"), Decoration.NONE));
 
         assertThatThrownBy(() -> service.fetchAndDisplay(source.id())).isInstanceOf(BlockClockBusyException.class);
     }

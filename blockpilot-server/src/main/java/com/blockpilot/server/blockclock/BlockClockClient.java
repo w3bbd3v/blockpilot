@@ -1,29 +1,7 @@
 package com.blockpilot.server.blockclock;
 
+/** Sends commands to the BlockClock (Facade over its HTTP API). */
 public interface BlockClockClient {
 
-    void setColor(String rgbHex);
-
-    FlashResult flashLights();
-
-    default void showText(DisplayText text) {
-        showText(text, Decoration.NONE);
-    }
-
-    void showText(DisplayText text, Decoration decoration);
-
-    void showImage(ImagePlacement placement);
-
-    void showOverUnder(OverUnderText text);
-
-    void reboot();
-
-    /** There is no power-up API: the BlockClock must then be switched on by hand. */
-    void powerDown();
-
-    void pauseUpdates();
-
-    void resumeUpdates();
-
-    void setUpdateRate(UpdateRate rate);
+    <R> R execute(BlockClockCommand<R> command);
 }
