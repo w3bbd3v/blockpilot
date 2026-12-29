@@ -193,14 +193,14 @@ class HttpBlockClockClientTest {
 
     @Test
     void showImage_sendsThePositionAndImageName() throws IOException {
-        clientFor(null, "").showImage(new ImagePlacement(5, BlockClockImage.OD_WORDMARK));
+        clientFor(null, "").showImage(new ImagePlacement(new CellPosition(5), BlockClockImage.OD_WORDMARK));
 
         assertThat(device.requestLines()).containsExactly("GET /api/image/5/od_wordmark HTTP/1.1");
     }
 
     @Test
     void showOverUnder_sendsAnEmptyUnderPartAsATrailingSlash() throws IOException {
-        clientFor(null, "").showOverUnder(new OverUnderText(6, ".90", ""));
+        clientFor(null, "").showOverUnder(new OverUnderText(new CellPosition(6), ".90", ""));
 
         assertThat(device.requestLines()).containsExactly("GET /api/ou_text/6/.90/ HTTP/1.1");
     }

@@ -62,12 +62,12 @@ public class HttpBlockClockClient implements BlockClockClient {
 
     @Override
     public void showImage(ImagePlacement placement) {
-        get("/api/image/" + placement.position() + "/" + placement.image().apiName());
+        get("/api/image/" + placement.position().index() + "/" + placement.image().apiName());
     }
 
     @Override
     public void showOverUnder(OverUnderText text) {
-        get("/api/ou_text/" + text.position() + "/" + text.over() + "/" + text.under());
+        get("/api/ou_text/" + text.position().index() + "/" + text.over() + "/" + text.under());
     }
 
     @Override

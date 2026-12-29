@@ -1,6 +1,7 @@
 package com.blockpilot.server.datasource;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
+import com.blockpilot.server.blockclock.CellPosition;
 import com.blockpilot.server.blockclock.InvalidDisplayTextException;
 import com.blockpilot.server.blockclock.OverUnderText;
 import org.springframework.stereotype.Service;
@@ -45,7 +46,7 @@ public class DataSourceService {
         RenderedValue rendered = render(source.format(), value);
         blockClockClient.showText(rendered.text(), source.format().decoration());
         if (rendered.hasSmallCents()) {
-            blockClockClient.showOverUnder(new OverUnderText(OverUnderText.LAST_POSITION, rendered.smallCents(), ""));
+            blockClockClient.showOverUnder(new OverUnderText(CellPosition.LAST, rendered.smallCents(), ""));
         }
     }
 

@@ -2,6 +2,7 @@ package com.blockpilot.server.display;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
 import com.blockpilot.server.blockclock.BlockClockImage;
+import com.blockpilot.server.blockclock.CellPosition;
 import com.blockpilot.server.blockclock.DisplayText;
 import com.blockpilot.server.blockclock.FlashResult;
 import com.blockpilot.server.blockclock.ImagePlacement;
@@ -42,6 +43,6 @@ public class DisplayController {
     @PostMapping("/image")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void showImage(@RequestBody ImageRequest request) {
-        blockClockClient.showImage(new ImagePlacement(request.position(), BlockClockImage.fromApiName(request.image())));
+        blockClockClient.showImage(new ImagePlacement(CellPosition.of(request.position()), BlockClockImage.fromApiName(request.image())));
     }
 }

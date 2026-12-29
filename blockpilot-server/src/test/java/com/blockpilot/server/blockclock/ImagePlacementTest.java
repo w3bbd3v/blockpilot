@@ -3,31 +3,27 @@ package com.blockpilot.server.blockclock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ImagePlacementTest {
 
-    @ParameterizedTest
-    @ValueSource(ints = {0, 3, 6})
-    void acceptsEveryCell(int position) {
-        assertThat(new ImagePlacement(position, BlockClockImage.HONEY).position()).isEqualTo(position);
-    }
+    @Test
+    void placesAnImageInACell() {
+        var placement = new ImagePlacement(new CellPosition(3), BlockClockImage.HONEY);
 
-    @ParameterizedTest
-    @ValueSource(ints = {-1, 7})
-    void rejectsPositionsOffTheDisplay(int position) {
-        assertThatThrownBy(() -> new ImagePlacement(position, BlockClockImage.HONEY))
-            .isInstanceOf(InvalidImageException.class)
-            .hasMessage("Position must be between 0 and 6");
+        assertThat(placement.position().index()).isEqualTo(3);
+        assertThat(placement.image()).isEqualTo(BlockClockImage.HONEY);
     }
 
     @Test
     void rejectsMissingValues() {
-        assertThatThrownBy(() -> new ImagePlacement(null, BlockClockImage.HONEY)).isInstanceOf(InvalidImageException.class);
-        assertThatThrownBy(() -> new ImagePlacement(0, null)).isInstanceOf(InvalidImageException.class);
+        assertThatThrownBy(() -> new ImagePlacement(null, BlockClockImage.HONEY))
+            .isInstanceOf(InvalidCellPositionException.class);
+        assertThatThrownBy(() -> new ImagePlacement(CellPosition.LAST, null))
+            .isInstanceOf(InvalidImageException.class)
+            .hasMessage("Image must not be missing");
     }
 
     @ParameterizedTest

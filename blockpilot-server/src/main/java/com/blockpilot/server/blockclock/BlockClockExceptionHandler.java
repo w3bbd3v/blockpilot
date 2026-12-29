@@ -18,18 +18,8 @@ class BlockClockExceptionHandler {
             .body(new BlockClockBusyResponse(busyMessage(seconds), seconds));
     }
 
-    @ExceptionHandler(InvalidDisplayTextException.class)
-    ResponseEntity<ErrorResponse> handleInvalidText(InvalidDisplayTextException exception) {
-        return ResponseEntity.badRequest().body(new ErrorResponse(exception.getMessage()));
-    }
-
-    @ExceptionHandler(InvalidUpdateRateException.class)
-    ResponseEntity<ErrorResponse> handleInvalidRate(InvalidUpdateRateException exception) {
-        return ResponseEntity.badRequest().body(new ErrorResponse(exception.getMessage()));
-    }
-
-    @ExceptionHandler(InvalidImageException.class)
-    ResponseEntity<ErrorResponse> handleInvalidImage(InvalidImageException exception) {
+    @ExceptionHandler(InvalidBlockClockRequestException.class)
+    ResponseEntity<ErrorResponse> handleInvalidRequest(InvalidBlockClockRequestException exception) {
         return ResponseEntity.badRequest().body(new ErrorResponse(exception.getMessage()));
     }
 

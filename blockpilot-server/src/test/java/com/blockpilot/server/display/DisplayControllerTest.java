@@ -2,9 +2,11 @@ package com.blockpilot.server.display;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
 import com.blockpilot.server.blockclock.BlockClockImage;
+import com.blockpilot.server.blockclock.CellPosition;
 import com.blockpilot.server.blockclock.DisplayText;
 import com.blockpilot.server.blockclock.FlashResult;
 import com.blockpilot.server.blockclock.ImagePlacement;
+import com.blockpilot.server.blockclock.InvalidCellPositionException;
 import com.blockpilot.server.blockclock.InvalidImageException;
 import com.blockpilot.server.blockclock.InvalidDisplayTextException;
 import org.junit.jupiter.api.BeforeEach;
@@ -100,7 +102,7 @@ class DisplayControllerTest {
     void showImage_placesTheImageInTheCell() {
         controller.showImage(new ImageRequest(3, "bitcoin"));
 
-        verify(blockClockClient).showImage(new ImagePlacement(3, BlockClockImage.BITCOIN));
+        verify(blockClockClient).showImage(new ImagePlacement(new CellPosition(3), BlockClockImage.BITCOIN));
     }
 
     @Test
@@ -115,7 +117,7 @@ class DisplayControllerTest {
     @Test
     void showImage_rejectsAPositionOffTheDisplay() {
         assertThatThrownBy(() -> controller.showImage(new ImageRequest(7, "bitcoin")))
-            .isInstanceOf(InvalidImageException.class)
+            .isInstanceOf(InvalidCellPositionException.class)
             .hasMessage("Position must be between 0 and 6");
 
         verifyNoInteractions(blockClockClient);
