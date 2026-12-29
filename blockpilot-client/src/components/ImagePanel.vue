@@ -6,7 +6,7 @@ import { DISPLAY_CELLS } from '../displayCells'
 import { useStatusAction } from '../useStatusAction'
 
 // The BlockClock accepts images while text updates are rate limited, so images have no countdown.
-const { status, run } = useStatusAction()
+const { message, run } = useStatusAction()
 const cells = Array.from({ length: DISPLAY_CELLS }, (_, position) => position)
 const position = ref(0)
 const image = ref<BlockClockImageName>('bitcoin')
@@ -40,7 +40,7 @@ function send() {
       <button type="submit">Show</button>
     </form>
 
-    <p v-if="status" class="status" role="status">{{ status }}</p>
+    <p v-if="message" class="status" role="status">{{ message }}</p>
   </section>
 </template>
 

@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { errorMessage } from './errorMessage'
 import type { RateLimit } from './rateLimits'
 
@@ -7,7 +7,8 @@ export type SuccessMessage<T> = string | ((result: T) => string)
 
 /**
  * A panel's status line and the steps every action follows: clear the status, run the action,
- * then report success or the error. When a rate limit is given, a busy BlockClock starts its countdown.
+ * then report success or the error. When a rate limit is given, a busy BlockClock starts its countdown,
+ * and the panel shows that shared wait instead of its own status while it lasts.
  */
 export function useStatusAction(rateLimit?: RateLimit) {
   const status = ref('')
@@ -22,13 +23,15 @@ export function useStatusAction(rateLimit?: RateLimit) {
       if (success !== undefined) status.value = typeof success === 'function' ? success(result) : success
       return true
     } catch (e) {
-      if (rateLimit) rateLimit.showError(e, status)
-      else status.value = errorMessage(e)
+      if (!rateLimit?.startCountdown(e)) status.value = errorMessage(e)
       return false
     } finally {
       working.value = false
     }
   }
 
-  return { status, working, run }
+  /** What the panel shows: the shared wait while its rate limit is busy, otherwise its own status. */
+  const message = computed(() => (rateLimit?.busy.value ? rateLimit.message.value : status.value))
+
+  return { status, message, working, run }
 }

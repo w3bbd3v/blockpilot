@@ -35,14 +35,30 @@ describe('useStatusAction', () => {
     expect(status.value).toBe('Network error')
   })
 
-  it('hands errors to the rate limit when one is given', async () => {
-    const rateLimit: RateLimit = { busy: ref(false), showError: vi.fn() }
-    const { status, run } = useStatusAction(rateLimit)
-    const error = new Error('busy')
+  it('starts the rate limit countdown and shows the shared wait instead of its own status', async () => {
+    const rateLimit: RateLimit = { busy: ref(false), message: ref(''), startCountdown: vi.fn(() => true) }
+    const { status, message, run } = useStatusAction(rateLimit)
+    const busy = new Error('busy')
 
-    await run(async () => { throw error })
+    await run(async () => { throw busy })
+    rateLimit.busy.value = true
+    rateLimit.message.value = 'The BlockClock is busy. Try again in 41 seconds.'
 
-    expect(rateLimit.showError).toHaveBeenCalledWith(error, status)
+    expect(rateLimit.startCountdown).toHaveBeenCalledWith(busy)
+    expect(status.value).toBe('')
+    expect(message.value).toBe('The BlockClock is busy. Try again in 41 seconds.')
+
+    rateLimit.busy.value = false
+    expect(message.value).toBe('')
+  })
+
+  it('shows the error itself when the rate limit has no countdown for it', async () => {
+    const rateLimit: RateLimit = { busy: ref(false), message: ref(''), startCountdown: vi.fn(() => false) }
+    const { message, run } = useStatusAction(rateLimit)
+
+    await run(async () => { throw new Error('Failed to show text: 500') })
+
+    expect(message.value).toBe('Failed to show text: 500')
   })
 
   it('is working only while the action runs', async () => {

@@ -21,7 +21,7 @@ const confirmations = {
 type Confirmation = keyof typeof confirmations
 
 const confirming = ref<Confirmation | null>(null)
-const { status, working, run } = useStatusAction()
+const { status, message, working, run } = useStatusAction()
 const rateMinutes = ref(60)
 
 function setRate() {
@@ -81,7 +81,7 @@ function confirm(confirmation: Confirmation) {
       </div>
     </template>
 
-    <p v-if="status" class="status" role="status">{{ status }}</p>
+    <p v-if="message" class="status" role="status">{{ message }}</p>
   </section>
 </template>
 

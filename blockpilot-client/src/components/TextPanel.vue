@@ -6,7 +6,7 @@ import { useDisplayRateLimit } from '../rateLimits'
 import { useStatusAction } from '../useStatusAction'
 
 const display = useDisplayRateLimit()
-const { status, run } = useStatusAction(display)
+const { message, run } = useStatusAction(display)
 const text = ref('')
 const cellsUsed = computed(() => countCells(text.value))
 
@@ -33,7 +33,7 @@ function send() {
       <button type="submit" :disabled="display.busy.value">Show</button>
     </form>
 
-    <p v-if="status" class="status" role="status">{{ status }}</p>
+    <p v-if="message" class="status" role="status">{{ message }}</p>
   </section>
 </template>
 
