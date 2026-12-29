@@ -3,10 +3,11 @@ import { ref, computed, watch } from 'vue'
 import { showText } from '../api/displayApi'
 import { DISPLAY_CELLS, countCells, fitToCells } from '../displayCells'
 import { useDisplayRateLimit } from '../rateLimits'
+import { useStatusAction } from '../useStatusAction'
 
 const display = useDisplayRateLimit()
+const { status, run } = useStatusAction(display)
 const text = ref('')
-const status = ref('')
 const cellsUsed = computed(() => countCells(text.value))
 
 watch(text, (value) => {
@@ -14,14 +15,9 @@ watch(text, (value) => {
   if (fitted !== value) text.value = fitted
 })
 
-async function send() {
-  status.value = ''
-  try {
-    await showText(text.value)
-    status.value = `Showing "${text.value}"`
-  } catch (e) {
-    display.showError(e, status)
-  }
+function send() {
+  const shown = text.value
+  return run(() => showText(shown), `Showing "${shown}"`)
 }
 </script>
 

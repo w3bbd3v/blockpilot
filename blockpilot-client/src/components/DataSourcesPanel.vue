@@ -4,42 +4,23 @@ import {
   listDataSources, createDataSource, displayDataSource, describeLabels,
   type DataSource, type NewDataSource,
 } from '../api/dataSourceApi'
-import { errorMessage } from '../errorMessage'
 import { useDisplayRateLimit } from '../rateLimits'
+import { useStatusAction } from '../useStatusAction'
 import DataSourceForm from './DataSourceForm.vue'
 
 const display = useDisplayRateLimit()
+const { status, run } = useStatusAction(display)
 const sources = ref<DataSource[]>([])
-const status = ref('')
 
-onMounted(async () => {
-  try {
-    sources.value = await listDataSources()
-  } catch (e) {
-    status.value = errorMessage(e)
-  }
+onMounted(() => run(async () => {
+  sources.value = await listDataSources()
+}))
+
+const add = (source: NewDataSource) => run(async () => {
+  sources.value.push(await createDataSource(source))
 })
 
-async function add(source: NewDataSource): Promise<boolean> {
-  status.value = ''
-  try {
-    sources.value.push(await createDataSource(source))
-    return true
-  } catch (e) {
-    status.value = errorMessage(e)
-    return false
-  }
-}
-
-async function show(id: string) {
-  status.value = ''
-  try {
-    await displayDataSource(id)
-    status.value = 'Displaying on BlockClock'
-  } catch (e) {
-    display.showError(e, status)
-  }
-}
+const show = (id: string) => run(() => displayDataSource(id), 'Displaying on BlockClock')
 </script>
 
 <template>

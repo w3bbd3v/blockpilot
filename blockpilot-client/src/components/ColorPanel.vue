@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { setColor, flashLights } from '../api/displayApi'
 import { useLightsRateLimit } from '../rateLimits'
+import { useStatusAction } from '../useStatusAction'
 
 const presets = [
   { label: 'Red',   hex: 'FF0000' },
@@ -12,29 +13,14 @@ const presets = [
 ]
 
 const lights = useLightsRateLimit()
+const { status, run } = useStatusAction(lights)
 const pickedColor = ref('#ff0000')
-const status = ref('')
 
-async function send(hex: string) {
-  status.value = ''
-  try {
-    await setColor(hex)
-    status.value = `Sent #${hex}`
-  } catch (e) {
-    lights.showError(e, status)
-  }
-}
+const send = (hex: string) => run(() => setColor(hex), `Sent #${hex}`)
 
-async function flash() {
-  status.value = ''
-  try {
-    status.value = (await flashLights())
-      ? 'Flashed the lights.'
-      : 'Flashing is off on the BlockClock. Turn on "Flash Lights When Changing" in its settings.'
-  } catch (e) {
-    lights.showError(e, status)
-  }
-}
+const flash = () => run(flashLights, (flashed) => flashed
+  ? 'Flashed the lights.'
+  : 'Flashing is off on the BlockClock. Turn on "Flash Lights When Changing" in its settings.')
 </script>
 
 <template>
