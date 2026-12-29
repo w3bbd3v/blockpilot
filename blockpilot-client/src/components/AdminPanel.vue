@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { reboot, powerDown, pauseUpdates, resumeUpdates, setUpdateRate } from '../api/adminApi'
-import { errorMessage } from '../errorMessage'
+import { useStatusAction } from '../useStatusAction'
 
 const confirmations = {
   reboot: {
@@ -21,23 +21,8 @@ const confirmations = {
 type Confirmation = keyof typeof confirmations
 
 const confirming = ref<Confirmation | null>(null)
-const working = ref(false)
-const status = ref('')
+const { status, working, run } = useStatusAction()
 const rateMinutes = ref(60)
-
-async function run(action: () => Promise<void>, done: string) {
-  confirming.value = null
-  working.value = true
-  status.value = ''
-  try {
-    await action()
-    status.value = done
-  } catch (e) {
-    status.value = errorMessage(e)
-  } finally {
-    working.value = false
-  }
-}
 
 function setRate() {
   const minutes = rateMinutes.value
@@ -51,6 +36,7 @@ function ask(confirmation: Confirmation) {
 
 function confirm(confirmation: Confirmation) {
   const { action, done } = confirmations[confirmation]
+  confirming.value = null
   return run(action, done)
 }
 </script>

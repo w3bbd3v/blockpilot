@@ -4,25 +4,20 @@ import { showImage } from '../api/displayApi'
 import { BLOCKCLOCK_IMAGES, imageLabel, type BlockClockImageName } from '../blockClockImages'
 import { DISPLAY_CELLS } from '../displayCells'
 import { useDisplayRateLimit } from '../rateLimits'
+import { useStatusAction } from '../useStatusAction'
 
 const display = useDisplayRateLimit()
+const { status, run } = useStatusAction(display)
 const cells = Array.from({ length: DISPLAY_CELLS }, (_, position) => position)
 const position = ref(0)
 const image = ref<BlockClockImageName>('bitcoin')
-const status = ref('')
 
 const cellLabel = (position: number) =>
   `${position + 1}${position === 0 ? ' (left)' : position === DISPLAY_CELLS - 1 ? ' (right)' : ''}`
 
-async function send() {
+function send() {
   const shown = { position: position.value, image: image.value }
-  status.value = ''
-  try {
-    await showImage(shown.position, shown.image)
-    status.value = `Showing ${imageLabel(shown.image)} in cell ${shown.position + 1}`
-  } catch (e) {
-    display.showError(e, status)
-  }
+  return run(() => showImage(shown.position, shown.image), `Showing ${imageLabel(shown.image)} in cell ${shown.position + 1}`)
 }
 </script>
 
