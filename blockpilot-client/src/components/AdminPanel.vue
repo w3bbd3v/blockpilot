@@ -90,6 +90,9 @@ function confirm(confirmation: Confirmation) {
           What's new
         </a>
       </div>
+      <p v-if="firmware" class="firmware-warning" role="note">
+        Before installing any firmware, verify its signature to make sure it's genuine and hasn't been tampered with.
+      </p>
       <div class="actions">
         <button class="reboot" :disabled="working" @click="ask('reboot')">Reboot BlockClock</button>
         <button class="powerdown" :disabled="working" @click="ask('powerdown')">Power down BlockClock</button>
@@ -120,5 +123,13 @@ function confirm(confirmation: Confirmation) {
 
 .rate-form input {
   width: 4em;
+}
+
+.firmware-warning {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid #b7791f;
+  background: #fdf6e3;
+  font-size: 0.875rem;
 }
 </style>

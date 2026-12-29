@@ -619,6 +619,22 @@ describe('Admin', () => {
     expect(wrapper.find('.admin-section .status').text()).toBe('Update rate must be between 5 and 60 minutes')
   })
 
+  it('shows no firmware warning until a check has returned', async () => {
+    const wrapper = await mountApp()
+
+    expect(wrapper.find('.admin-section .firmware-warning').exists()).toBe(false)
+  })
+
+  it('shows no firmware warning when the check fails', async () => {
+    vi.mocked(adminApi.checkFirmware).mockRejectedValue(new Error("Couldn't read the firmware releases"))
+
+    const wrapper = await mountApp()
+    await wrapper.find('.admin-section .firmware').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.admin-section .firmware-warning').exists()).toBe(false)
+  })
+
   it('says when the firmware is up to date', async () => {
     const wrapper = await mountApp()
     await wrapper.find('.admin-section .firmware').trigger('click')
@@ -627,6 +643,7 @@ describe('Admin', () => {
     expect(adminApi.checkFirmware).toHaveBeenCalledOnce()
     expect(wrapper.find('.admin-section .status').text()).toBe('Firmware 1.2.3 is up to date (latest released 2024-12-11).')
     expect(wrapper.find('.admin-section .changelog').exists()).toBe(false)
+    expect(wrapper.find('.admin-section .firmware-warning').text()).toContain('Before installing any firmware, verify its signature')
   })
 
   it('says when newer firmware is available, with a link to what changed', async () => {
@@ -641,6 +658,7 @@ describe('Admin', () => {
 
     expect(wrapper.find('.admin-section .status').text()).toContain('Firmware 1.2.3 is available')
     expect(wrapper.find('.admin-section .changelog').attributes('href')).toBe('https://blockclockmini.com/firmware/ChangeLog.html')
+    expect(wrapper.find('.admin-section .firmware-warning').exists()).toBe(true)
   })
 
   it('asks for confirmation before rebooting', async () => {
