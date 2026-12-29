@@ -345,7 +345,7 @@ describe('BlockClock rate limiting', () => {
     vi.useRealTimers()
   })
 
-  it('counts down the wait and disables display updates until the BlockClock is ready', async () => {
+  it('counts down the wait, disables display updates, then clears the message when the BlockClock is ready', async () => {
     vi.mocked(displayApi.showText).mockRejectedValue(new BlockClockBusyError(3))
 
     const wrapper = await mountApp()
@@ -361,9 +361,30 @@ describe('BlockClock rate limiting', () => {
 
     vi.advanceTimersByTime(1000)
     await nextTick()
-    expect(wrapper.find('.text-section .status').text()).toBe('The BlockClock is ready. Try again.')
+    expect(wrapper.find('.text-section .status').exists()).toBe(false)
     expect(wrapper.find('.text-form button').attributes('disabled')).toBeUndefined()
     expect(wrapper.find('.source-list button').attributes('disabled')).toBeUndefined()
+  })
+
+  it('shows the shared wait in every panel it disables, with no stale messages', async () => {
+    vi.mocked(displayApi.showText).mockRejectedValueOnce(new BlockClockBusyError(2))
+    vi.mocked(dataSourceApi.displayDataSource).mockRejectedValue(new BlockClockBusyError(41))
+
+    const wrapper = await mountApp()
+    await submitText(wrapper)
+    vi.advanceTimersByTime(2000)
+    await nextTick()
+    await wrapper.find('.source-list button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.text-form button').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.text-section .status').text()).toBe('The BlockClock is busy. Try again in 41 seconds.')
+    expect(wrapper.find('.sources-section .status').text()).toBe('The BlockClock is busy. Try again in 41 seconds.')
+
+    vi.advanceTimersByTime(41000)
+    await nextTick()
+    expect(wrapper.find('.text-section .status').exists()).toBe(false)
+    expect(wrapper.find('.sources-section .status').exists()).toBe(false)
   })
 
   it('pauses showing text when displaying a data source is rate limited', async () => {

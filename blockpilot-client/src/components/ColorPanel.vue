@@ -13,7 +13,7 @@ const presets = [
 ]
 
 const lights = useLightsRateLimit()
-const { status, run } = useStatusAction(lights)
+const { message, run } = useStatusAction(lights)
 const pickedColor = ref('#ff0000')
 
 const send = (hex: string) => run(() => setColor(hex), `Sent #${hex}`)
@@ -39,7 +39,7 @@ const flash = () => run(flashLights, (flashed) => flashed
       <button class="flash" :disabled="lights.busy.value" @click="flash">Flash</button>
     </div>
 
-    <p v-if="status" class="status" role="status">{{ status }}</p>
+    <p v-if="message" class="status" role="status">{{ message }}</p>
   </section>
 </template>
 

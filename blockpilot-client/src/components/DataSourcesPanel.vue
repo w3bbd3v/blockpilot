@@ -9,7 +9,7 @@ import { useStatusAction } from '../useStatusAction'
 import DataSourceForm from './DataSourceForm.vue'
 
 const display = useDisplayRateLimit()
-const { status, run } = useStatusAction(display)
+const { message, run } = useStatusAction(display)
 const sources = ref<DataSource[]>([])
 
 onMounted(() => run(async () => {
@@ -39,7 +39,7 @@ const show = (id: string) => run(() => displayDataSource(id), 'Displaying on Blo
       </li>
     </ul>
 
-    <p v-if="status" class="status" role="status">{{ status }}</p>
+    <p v-if="message" class="status" role="status">{{ message }}</p>
   </section>
 </template>
 
