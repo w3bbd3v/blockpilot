@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useDisplayStatus } from '../displayStatus'
-import { describeShowing, parseCells, wrapDescription } from '../nowShowing'
+import { describeShowing, parseCells, visibleNote, wrapDescription } from '../nowShowing'
 import { DISPLAY_CELLS } from '../displayCells'
 
 const { status, message, working, refresh } = useDisplayStatus()
@@ -9,9 +9,8 @@ const { status, message, working, refresh } = useDisplayStatus()
 const cells = computed(() => parseCells(status.value?.cells ?? []))
 const caption = computed(() => (status.value ? describeShowing(status.value) : ''))
 const descriptionLines = computed(() => wrapDescription(status.value?.description ?? null))
+const note = computed(() => (status.value ? visibleNote(status.value) : null))
 const lastCell = DISPLAY_CELLS - 1
-// Over/under text (small cents) redraws the last cell and wipes the note out, though status still reports it.
-const note = computed(() => (cells.value[lastCell]?.kind === 'pair' ? null : status.value?.note))
 const tinyText = computed(() => [status.value?.description, note.value].filter(Boolean).join(' · '))
 const label = computed(() => [caption.value, tinyText.value].filter(Boolean).join(' · '))
 

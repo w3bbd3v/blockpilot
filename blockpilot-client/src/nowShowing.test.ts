@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { describeShowing, parseCell, parseCells, wrapDescription } from './nowShowing'
+import { describeShowing, parseCell, parseCells, visibleNote, wrapDescription } from './nowShowing'
 import type { BlockClockStatus } from './api/displayApi'
 
 const status = (overrides: Partial<BlockClockStatus>): BlockClockStatus => ({
@@ -80,5 +80,26 @@ describe('wrapDescription', () => {
   it('has no lines without a description', () => {
     expect(wrapDescription(null)).toEqual([])
     expect(wrapDescription('   ')).toEqual([])
+  })
+})
+
+describe('visibleNote', () => {
+  const sevenCells = (last: string) => ['/MOCK/SHR', '$', '1', '5', '7', ' ', last]
+
+  it('shows the note under a blank or a character in the last cell', () => {
+    expect(visibleNote(status({ note: 'Close', cells: sevenCells(' ') }))).toBe('Close')
+    expect(visibleNote(status({ note: 'Close', cells: ['1', '2', '3', '4', '5', '6', '7'] }))).toBe('Close')
+  })
+
+  it('drops the note when small cents have redrawn the last cell, though status still reports it', () => {
+    expect(visibleNote(status({ note: 'Close', cells: sevenCells('/.43/') }))).toBeNull()
+  })
+
+  it('shows the note when the reply has fewer than seven cells, since the last cell is then blank', () => {
+    expect(visibleNote(status({ note: 'Close', cells: ['H', 'i'] }))).toBe('Close')
+  })
+
+  it('has no note when the clock reports none', () => {
+    expect(visibleNote(status({ note: null, cells: sevenCells(' ') }))).toBeNull()
   })
 })
