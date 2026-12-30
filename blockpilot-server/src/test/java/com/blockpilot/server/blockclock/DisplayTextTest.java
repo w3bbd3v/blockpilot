@@ -54,7 +54,7 @@ class DisplayTextTest {
 
     @Test
     void requireFits_leavesOneCellForTheLabel() {
-        var label = new Decoration("MOCK", "USD");
+        var label = Decoration.pair("MOCK", "USD");
 
         assertThat(new DisplayText("$157.05").requireFits(label)).isEqualTo(new DisplayText("$157.05"));
         assertThatThrownBy(() -> new DisplayText("1234567").requireFits(label))

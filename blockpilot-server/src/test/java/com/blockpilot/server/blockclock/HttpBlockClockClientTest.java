@@ -94,14 +94,14 @@ class HttpBlockClockClientTest {
 
     @Test
     void showText_addsDecorationAsQueryString() throws IOException {
-        clientFor(null, "").execute(new ShowText(new DisplayText("A pear"), new Decoration("FRT", null)));
+        clientFor(null, "").execute(new ShowText(new DisplayText("A pear"), Decoration.pair("FRT", null)));
 
         assertThat(device.requestLines()).containsExactly("GET /api/show/text/_A pear?pair=FRT HTTP/1.1");
     }
 
     @Test
     void showText_withPair_givesTheLabelAThrowawayFirstCharacter() throws IOException {
-        clientFor(null, "").execute(new ShowText(new DisplayText("157.05"), new Decoration("MOCK", "USD")));
+        clientFor(null, "").execute(new ShowText(new DisplayText("157.05"), Decoration.pair("MOCK", "USD")));
 
         assertThat(device.requestLines()).containsExactly("GET /api/show/text/_157.05?pair=MOCK/USD HTTP/1.1");
     }
@@ -134,7 +134,7 @@ class HttpBlockClockClientTest {
     void showText_rejectsTextThatDoesNotFitBesideTheLabel() throws IOException {
         HttpBlockClockClient client = clientFor(null, "");
 
-        assertThatThrownBy(() -> client.execute(new ShowText(new DisplayText("1234567"), new Decoration("MOCK", "USD"))))
+        assertThatThrownBy(() -> client.execute(new ShowText(new DisplayText("1234567"), Decoration.pair("MOCK", "USD"))))
             .isInstanceOf(InvalidDisplayTextException.class);
         assertThat(device.requestLines()).isEmpty();
     }

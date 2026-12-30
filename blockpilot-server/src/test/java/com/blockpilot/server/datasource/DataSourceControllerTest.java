@@ -27,7 +27,7 @@ class DataSourceControllerTest {
     void create_returnsTheCreatedSourceWithFlatLabels() {
         var request = new CreateDataSourceRequest("MOCK Share Price", "https://api.example.com", "MOCK.usd", "MOCK", "USD", "MOCK Share Price", "Close", "$", CentsStyle.ALWAYS);
         var created = new DataSource(UUID.randomUUID(), "MOCK Share Price", "https://api.example.com", "MOCK.usd",
-            new DisplayFormat(new Decoration("MOCK", "USD", "MOCK Share Price", "Close"), "$", CentsStyle.ALWAYS));
+            new DisplayFormat(Decoration.pair("MOCK", "USD").withDescription("MOCK Share Price").withNote("Close"), "$", CentsStyle.ALWAYS));
         when(service.create(request)).thenReturn(created);
 
         DataSourceResponse response = controller.create(request);

@@ -30,7 +30,7 @@ public record DisplayFormat(Decoration decoration, String currency, CentsStyle c
     }
 
     static DisplayFormat of(String topLabel, String bottomLabel, String currency, CentsStyle cents) {
-        return new DisplayFormat(new Decoration(topLabel, bottomLabel), currency, cents);
+        return new DisplayFormat(Decoration.pair(topLabel, bottomLabel), currency, cents);
     }
 
     /** What to send to show {@code value}; throws InvalidDisplayTextException when it can't be shown. */

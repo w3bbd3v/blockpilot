@@ -20,13 +20,13 @@ class BlockClockCommandTest {
             arguments(new SetColor("FF0000"), "/api/lights/FF0000", RateLimit.LIGHTS),
             arguments(new FlashLights(), "/api/lights/flash", RateLimit.LIGHTS),
             arguments(new ShowText(new DisplayText("A pear")), "/api/show/text/A pear", RateLimit.DISPLAY),
-            arguments(new ShowText(new DisplayText("157.05"), new Decoration("MOCK", "USD")),
+            arguments(new ShowText(new DisplayText("157.05"), Decoration.pair("MOCK", "USD")),
                 "/api/show/text/_157.05?pair=MOCK/USD", RateLimit.DISPLAY),
-            arguments(new ShowText(new DisplayText("157.43"), new Decoration("MOCK", "SHR", "MOCK Share Price")),
+            arguments(new ShowText(new DisplayText("157.43"), Decoration.pair("MOCK", "SHR").withDescription("MOCK Share Price")),
                 "/api/show/text/_157.43?pair=MOCK/SHR&tl=MOCK+Share+Price", RateLimit.DISPLAY),
-            arguments(new ShowText(new DisplayText("HODL"), new Decoration(null, null, "Hold on")),
+            arguments(new ShowText(new DisplayText("HODL"), Decoration.NONE.withDescription("Hold on")),
                 "/api/show/text/HODL?tl=Hold+on", RateLimit.DISPLAY),
-            arguments(new ShowText(new DisplayText("157.43"), new Decoration("MOCK", "SHR", "MOCK Share Price", "Close")),
+            arguments(new ShowText(new DisplayText("157.43"), Decoration.pair("MOCK", "SHR").withDescription("MOCK Share Price").withNote("Close")),
                 "/api/show/text/_157.43?pair=MOCK/SHR&tl=MOCK+Share+Price&br=Close", RateLimit.DISPLAY),
             arguments(new ShowImage(new ImagePlacement(new CellPosition(5), BlockClockImage.OD_WORDMARK)),
                 "/api/image/5/od_wordmark", RateLimit.NONE),
@@ -67,7 +67,7 @@ class BlockClockCommandTest {
 
     @Test
     void showText_rejectsTextThatDoesNotFitBesideTheLabel() {
-        assertThatThrownBy(() -> new ShowText(new DisplayText("1234567"), new Decoration("MOCK", "USD")))
+        assertThatThrownBy(() -> new ShowText(new DisplayText("1234567"), Decoration.pair("MOCK", "USD")))
             .isInstanceOf(InvalidDisplayTextException.class)
             .hasMessage("Text must fit the 6 cells left beside the label");
     }

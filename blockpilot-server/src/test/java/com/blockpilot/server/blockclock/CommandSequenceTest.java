@@ -17,7 +17,7 @@ import static org.mockito.Mockito.verify;
 
 class CommandSequenceTest {
 
-    private static final ShowText PRICE = new ShowText(new DisplayText("$1557"), new Decoration("MOCK", "USD"));
+    private static final ShowText PRICE = new ShowText(new DisplayText("$1557"), Decoration.pair("MOCK", "USD"));
     private static final ShowOverUnder CENTS = new ShowOverUnder(new OverUnderText(CellPosition.LAST, ".90", ""));
 
     private final BlockClockClient client = mock(BlockClockClient.class);

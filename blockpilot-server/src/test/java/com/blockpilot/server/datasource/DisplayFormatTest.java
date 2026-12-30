@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DisplayFormatTest {
 
-    private static final Decoration MOCK_USD = new Decoration("MOCK", "USD");
+    private static final Decoration MOCK_USD = Decoration.pair("MOCK", "USD");
     private static final DisplayFormat LABELLED = DisplayFormat.of("MOCK", "USD", null, CentsStyle.TRIM);
     private static final DisplayFormat PRICE = DisplayFormat.of("MOCK", "USD", "$", CentsStyle.ALWAYS);
     private static final DisplayFormat SMALL_CENTS_PRICE = DisplayFormat.of("MOCK", "USD", "$", CentsStyle.SMALL);
@@ -63,7 +63,7 @@ class DisplayFormatTest {
 
     @Test
     void currency_putsTheSignFirst() {
-        var change = new Decoration("MOCK", "CHG");
+        var change = Decoration.pair("MOCK", "CHG");
         assertThat(DisplayFormat.of("MOCK", "CHG", "$", CentsStyle.ALWAYS).render("-3.1")).isEqualTo(text("-$3.10", change));
     }
 
@@ -149,7 +149,7 @@ class DisplayFormatTest {
 
     @Test
     void small_refusesANoteBecauseTheCentsWipeItOut() {
-        var withNote = new Decoration("MOCK", "SHR", null, "Close");
+        var withNote = Decoration.pair("MOCK", "SHR").withNote("Close");
 
         assertThatThrownBy(() -> new DisplayFormat(withNote, "$", CentsStyle.SMALL))
             .isInstanceOf(IllegalArgumentException.class)

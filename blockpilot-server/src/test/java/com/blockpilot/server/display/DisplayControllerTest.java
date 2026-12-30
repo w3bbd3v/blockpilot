@@ -63,14 +63,14 @@ class DisplayControllerTest {
     void showText_sendsTheDescriptionAsTopLeftText() {
         controller.showText(new TextRequest("HODL", "Hold on for dear life", null));
 
-        verify(blockClockClient).execute(new ShowText(new DisplayText("HODL"), new Decoration(null, null, "Hold on for dear life")));
+        verify(blockClockClient).execute(new ShowText(new DisplayText("HODL"), Decoration.NONE.withDescription("Hold on for dear life")));
     }
 
     @Test
     void showText_sendsTheNoteAsBottomRightText() {
         controller.showText(new TextRequest("HODL", null, "Since 2013"));
 
-        verify(blockClockClient).execute(new ShowText(new DisplayText("HODL"), new Decoration(null, null, null, "Since 2013")));
+        verify(blockClockClient).execute(new ShowText(new DisplayText("HODL"), Decoration.NONE.withNote("Since 2013")));
     }
 
     @Test
