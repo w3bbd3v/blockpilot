@@ -1,9 +1,8 @@
 package com.blockpilot.server.blockclock;
 
 /**
- * Text the BlockClock can show. The device shows request paths literally: it decodes nothing,
- * so "%20" appears as three characters. Text is therefore sent unencoded, which is only safe
- * for printable ASCII without the characters that would change the URL's meaning.
+ * Text the BlockClock can show. It's sent in the request path as it is, so it must be
+ * {@linkplain UrlSafeText#isSafe URL-safe}.
  * <p>
  * The display has {@value #CELLS} cells, and a "." is drawn in the same cell as the character
  * before it, so "1234.567" fits.
@@ -19,7 +18,7 @@ public record DisplayText(String value) {
         if (value == null || value.isBlank()) {
             throw new InvalidDisplayTextException("Text must not be blank");
         }
-        if (!isSupported(value)) {
+        if (!UrlSafeText.isSafe(value)) {
             throw new InvalidDisplayTextException(UNSUPPORTED_MESSAGE);
         }
         if (cellsOf(value) > CELLS) {
@@ -48,9 +47,5 @@ public record DisplayText(String value) {
             }
         }
         return cells;
-    }
-
-    public static boolean isSupported(String text) {
-        return text.chars().allMatch(c -> c >= ' ' && c <= '~' && c != '/' && c != '?' && c != '#');
     }
 }

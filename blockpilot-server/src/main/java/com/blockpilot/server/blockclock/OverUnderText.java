@@ -20,7 +20,7 @@ public record OverUnderText(CellPosition position, String over, String under) {
     }
 
     private static void requireShort(String part) {
-        if (part.length() > MAX_LENGTH || !DisplayText.isSupported(part)) {
+        if (part.length() > MAX_LENGTH || !UrlSafeText.isSafe(part)) {
             throw new InvalidDisplayTextException(
                 "Over/under text must be up to " + MAX_LENGTH + " plain characters other than / ? and #");
         }
