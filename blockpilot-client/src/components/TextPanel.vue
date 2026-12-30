@@ -4,6 +4,8 @@ import { showText } from '../api/displayApi'
 import { DISPLAY_CELLS, countCells, fitToCells } from '../displayCells'
 import { useDisplayRateLimit } from '../rateLimits'
 import { useDisplayAction } from '../displayStatus'
+import { tinyTextOrNull } from '../tinyText'
+import TinyTextFields from './TinyTextFields.vue'
 
 const display = useDisplayRateLimit()
 const { message, changeDisplay } = useDisplayAction(display)
@@ -19,8 +21,8 @@ watch(text, (value) => {
 
 async function send() {
   const shown = text.value
-  const described = description.value.trim()
-  const noted = note.value.trim()
+  const described = tinyTextOrNull(description.value)
+  const noted = tinyTextOrNull(note.value)
   await changeDisplay(() => showText(shown, described, noted), `Showing "${shown}"`)
 }
 </script>
@@ -35,22 +37,7 @@ async function send() {
         {{ cellsUsed }}/{{ DISPLAY_CELLS }}
       </span>
       <button type="submit" :disabled="display.busy.value">Show</button>
-      <input
-        v-model="description"
-        class="description"
-        name="description"
-        maxlength="100"
-        placeholder="Description (optional), small along the top"
-        aria-label="Description"
-      />
-      <input
-        v-model="note"
-        class="note"
-        name="note"
-        maxlength="16"
-        placeholder="Note (optional), small at the bottom right"
-        aria-label="Note"
-      />
+      <TinyTextFields v-model:description="description" v-model:note="note" />
     </form>
 
     <p v-if="message" class="status" role="status">{{ message }}</p>
@@ -70,10 +57,5 @@ async function send() {
   font-size: 0.875rem;
   color: #555;
   font-variant-numeric: tabular-nums;
-}
-
-.text-form .description,
-.text-form .note {
-  flex-basis: 100%;
 }
 </style>

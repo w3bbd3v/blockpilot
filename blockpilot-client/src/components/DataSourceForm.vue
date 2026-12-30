@@ -2,6 +2,8 @@
 import { reactive, computed, ref, nextTick, watch } from 'vue'
 import { CENTS_STYLES, type CentsStyle, type NewDataSource } from '../api/dataSourceApi'
 import { LABEL_PRESETS, matchingPreset, presetFields, suggestedDescription } from '../labelPresets'
+import { tinyTextOrNull } from '../tinyText'
+import TinyTextFields from './TinyTextFields.vue'
 
 const props = defineProps<{
   /** Saves the source and resolves to whether it was saved, so the form knows to clear. */
@@ -38,6 +40,7 @@ const topLabelHint = computed(() => matchingPreset(form)?.topLabelHint ?? 'Top, 
 
 // Small cents are drawn over the whole last cell after the text, which wipes the note out.
 const noteBlocked = computed(() => form.cents === 'SMALL')
+const noteDisabledReason = computed(() => (noteBlocked.value ? 'No note with small cents: they use the same cell' : undefined))
 
 // A preset's suggested description follows the symbol, until the description is changed by hand.
 const suggestion = computed(() => suggestedDescription(form))
@@ -50,8 +53,8 @@ async function submit() {
     ...form,
     topLabel: form.topLabel || null,
     bottomLabel: form.bottomLabel || null,
-    description: form.description.trim() || null,
-    note: noteBlocked.value ? null : form.note.trim() || null,
+    description: tinyTextOrNull(form.description),
+    note: noteBlocked.value ? null : tinyTextOrNull(form.note),
     currency: form.currency || null,
   })
   if (saved) Object.assign(form, blankSource())
@@ -83,22 +86,10 @@ async function submit() {
       />
       <input v-model="form.bottomLabel" name="bottomLabel" maxlength="4" placeholder="Bottom, e.g. USD" aria-label="Bottom label" />
       <input v-model="form.currency" name="currency" maxlength="1" placeholder="Currency, e.g. $" aria-label="Currency" />
-      <input
-        v-model="form.description"
-        class="description"
-        name="description"
-        maxlength="100"
-        placeholder="Description, small along the top, e.g. MOCK Share Price"
-        aria-label="Description"
-      />
-      <input
-        v-model="form.note"
-        class="note"
-        name="note"
-        maxlength="16"
-        :disabled="noteBlocked"
-        :placeholder="noteBlocked ? 'No note with small cents: they use the same cell' : 'Note, small at the bottom right, e.g. Close'"
-        aria-label="Note"
+      <TinyTextFields
+        v-model:description="form.description"
+        v-model:note="form.note"
+        :note-disabled-reason="noteDisabledReason"
       />
     </fieldset>
     <label class="cents">
@@ -130,11 +121,6 @@ async function submit() {
 .labels input {
   flex: 1;
   min-width: 0;
-}
-
-.labels .description,
-.labels .note {
-  flex-basis: 100%;
 }
 
 .preset {

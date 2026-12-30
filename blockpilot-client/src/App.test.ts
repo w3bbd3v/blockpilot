@@ -292,7 +292,7 @@ describe('Display Text', () => {
     const wrapper = await mountApp()
     await submitText(wrapper)
 
-    expect(displayApi.showText).toHaveBeenCalledWith('HODL', '', '')
+    expect(displayApi.showText).toHaveBeenCalledWith('HODL', null, null)
   })
 
   it('sends the optional note with the text', async () => {
@@ -300,7 +300,7 @@ describe('Display Text', () => {
     await wrapper.find('.text-form input[name="note"]').setValue(' Since 2013 ')
     await submitText(wrapper)
 
-    expect(displayApi.showText).toHaveBeenCalledWith('HODL', '', 'Since 2013')
+    expect(displayApi.showText).toHaveBeenCalledWith('HODL', null, 'Since 2013')
   })
 
   it('sends the optional description with the text', async () => {
@@ -308,7 +308,7 @@ describe('Display Text', () => {
     await wrapper.find('.text-form input[name="description"]').setValue('  Hold on for dear life ')
     await submitText(wrapper)
 
-    expect(displayApi.showText).toHaveBeenCalledWith('HODL', 'Hold on for dear life', '')
+    expect(displayApi.showText).toHaveBeenCalledWith('HODL', 'Hold on for dear life', null)
   })
 
   it('shows a status message after a successful send', async () => {
@@ -342,14 +342,14 @@ describe('Display Text cell limit', () => {
 
     expect(wrapper.find('.text-form input').element).toHaveProperty('value', 'HODL HO')
     expect(wrapper.find('.text-form .cells').text()).toBe('7/7')
-    expect(displayApi.showText).toHaveBeenCalledWith('HODL HO', '', '')
+    expect(displayApi.showText).toHaveBeenCalledWith('HODL HO', null, null)
   })
 
   it('allows a period that shares a cell', async () => {
     const wrapper = await mountApp()
     await submitText(wrapper, '1234.567')
 
-    expect(displayApi.showText).toHaveBeenCalledWith('1234.567', '', '')
+    expect(displayApi.showText).toHaveBeenCalledWith('1234.567', null, null)
   })
 })
 
