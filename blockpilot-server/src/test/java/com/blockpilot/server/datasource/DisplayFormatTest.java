@@ -109,7 +109,9 @@ class DisplayFormatTest {
     @ParameterizedTest
     @ValueSource(strings = {"USD", "/", "$$"})
     void rejectsCurrencyThatIsNotOneSafeCharacter(String currency) {
-        assertThatThrownBy(() -> DisplayFormat.of(null, null, currency, CentsStyle.TRIM)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> DisplayFormat.of(null, null, currency, CentsStyle.TRIM))
+            .isInstanceOf(InvalidDataSourceException.class)
+            .hasMessage("Currency must be a single character such as $");
     }
 
     @Test
@@ -152,7 +154,7 @@ class DisplayFormatTest {
         var withNote = Decoration.pair("MOCK", "SHR").withNote("Close");
 
         assertThatThrownBy(() -> new DisplayFormat(withNote, "$", CentsStyle.SMALL))
-            .isInstanceOf(IllegalArgumentException.class)
+            .isInstanceOf(InvalidDataSourceException.class)
             .hasMessage("A note can't be shown with small cents: both use the last cell");
         assertThat(new DisplayFormat(withNote, "$", CentsStyle.ALWAYS).decoration().note()).isEqualTo("Close");
     }

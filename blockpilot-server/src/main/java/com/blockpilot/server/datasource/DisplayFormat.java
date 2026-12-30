@@ -21,11 +21,11 @@ public record DisplayFormat(Decoration decoration, String currency, CentsStyle c
         cents = cents == null ? CentsStyle.TRIM : cents;
         currency = currency == null || currency.isBlank() ? null : currency.trim();
         if (currency != null && (currency.length() != 1 || !DisplayText.isSupported(currency))) {
-            throw new IllegalArgumentException("Currency must be a single character such as $");
+            throw new InvalidDataSourceException("Currency must be a single character such as $");
         }
         // Small cents are drawn after the text, over the whole last cell, which wipes the note out.
         if (cents == CentsStyle.SMALL && decoration.note() != null) {
-            throw new IllegalArgumentException("A note can't be shown with small cents: both use the last cell");
+            throw new InvalidDataSourceException("A note can't be shown with small cents: both use the last cell");
         }
     }
 
