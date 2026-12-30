@@ -76,12 +76,38 @@ class DecorationTest {
         assertThat(Decoration.NONE.withDescription(" ")).isEqualTo(Decoration.NONE);
     }
 
+    /** Eight lines on the clock, one more than it has cells: the rhyme's last word would be lost. */
+    private static final String TOO_LONG =
+        "Babbage dreamed and Ada wrote, Turing cracked the code, ENIAC hummed, the chip was born, and Unix paved the road";
+
     @Test
-    void description_allowsUpToOneHundredCharacters() {
-        assertThat(Decoration.NONE.withDescription("x".repeat(100)).description()).hasSize(100);
-        assertThatThrownBy(() -> Decoration.NONE.withDescription("x".repeat(101)))
+    void descriptionLines_wrapBetweenWordsSixteenCharactersACell_asTheClockDraws() {
+        assertThat(Decoration.descriptionLines("Coinbase ETH-USD Spot")).containsExactly("Coinbase ETH-USD", "Spot");
+        assertThat(Decoration.descriptionLines(TOO_LONG)).containsExactly(
+            "Babbage dreamed", "and Ada wrote,", "Turing cracked", "the code, ENIAC", "hummed, the chip",
+            "was born, and", "Unix paved the", "road");
+    }
+
+    @Test
+    void descriptionLines_cutAWordTooLongForOneCell() {
+        assertThat(Decoration.descriptionLines("Supercalifragilisticexpialidocious"))
+            .containsExactly("Supercalifragili", "sticexpialidocio", "us");
+    }
+
+    @Test
+    void description_mustFitTheSevenCells_andSaysWhereTheClockWouldStop() {
+        assertThatThrownBy(() -> Decoration.NONE.withDescription(TOO_LONG))
             .isInstanceOf(InvalidDecorationException.class)
-            .hasMessage("Description must be at most 100 characters");
+            .hasMessage("Description must fit the clock's 7 cells, about 16 characters each: it would be cut off after \"the\"");
+    }
+
+    @Test
+    void description_thatFillsExactlySevenCells_isAllowed() {
+        var fits = "Babbage dreamed and Ada wrote, Turing cracked the code, ENIAC hummed, then Unix paved the road";
+
+        assertThat(Decoration.NONE.withDescription(fits).description()).isEqualTo(fits);
+        assertThat(Decoration.NONE.withDescription("x".repeat(112)).description()).hasSize(112);
+        assertThatThrownBy(() -> Decoration.NONE.withDescription("x".repeat(113))).isInstanceOf(InvalidDecorationException.class);
     }
 
     @ParameterizedTest

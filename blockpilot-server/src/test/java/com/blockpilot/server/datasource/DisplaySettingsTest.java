@@ -45,7 +45,8 @@ class DisplaySettingsTest {
         return Stream.of(
             arguments(new DisplaySettings("STOCK", null, null, null, null, null), "Top label must be 1 to 4 letters or digits"),
             arguments(new DisplaySettings(null, "SHR", null, null, null, null), "A bottom label needs a top label"),
-            arguments(new DisplaySettings(null, null, "x".repeat(101), null, null, null), "Description must be at most 100 characters"),
+            arguments(new DisplaySettings(null, null, "word ".repeat(30), null, null, null),
+                "Description must fit the clock's 7 cells, about 16 characters each: it would be cut off after \"word\""),
             arguments(new DisplaySettings(null, null, null, "x".repeat(17), null, null), "Note must be at most 16 characters"),
             arguments(new DisplaySettings(null, null, null, null, "USD", null), "Currency must be a single character such as $"),
             arguments(new DisplaySettings("MOCK", "SHR", null, "Close", "$", CentsStyle.SMALL),
