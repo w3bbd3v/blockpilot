@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { describeShowing, parseCell, parseCells, visibleNote, wrapDescription } from './nowShowing'
+import { describeShowing, parseCell, parseCells, redrawnAfterText, visibleDescriptionLines, visibleNote, wrapDescription } from './nowShowing'
 import type { BlockClockStatus } from './api/displayApi'
 import { TEST_CAPABILITIES } from './testCapabilities'
 
@@ -102,7 +102,45 @@ describe('visibleNote', () => {
     expect(visibleNote(status({ note: 'Close', cells: ['H', 'i'] }), TEST_CAPABILITIES)).toBe('Close')
   })
 
+  it('drops the note under an image drawn into the last cell', () => {
+    expect(visibleNote(status({ note: 'Close', cells: sevenCells('=honey') }), TEST_CAPABILITIES)).toBeNull()
+  })
+
   it('has no note when the clock reports none', () => {
     expect(visibleNote(status({ note: null, cells: sevenCells(' ') }), TEST_CAPABILITIES)).toBeNull()
+  })
+})
+
+describe('redrawnAfterText', () => {
+  it('counts every image cell, since images are drawn after the text', () => {
+    expect(redrawnAfterText(parseCell('=bitcoin', images), 0)).toBe(true)
+    expect(redrawnAfterText(parseCell('=honey', images), 4)).toBe(true)
+  })
+
+  it('counts over/under text after the first cell, but not the pair label drawn with the text', () => {
+    expect(redrawnAfterText(parseCell('/.43/', images), 6)).toBe(true)
+    expect(redrawnAfterText(parseCell('/MOCK/SHR', images), 0)).toBe(false)
+  })
+
+  it('leaves characters and blanks alone', () => {
+    expect(redrawnAfterText(parseCell('4', images), 2)).toBe(false)
+    expect(redrawnAfterText(parseCell(' ', images), 6)).toBe(false)
+  })
+})
+
+describe('visibleDescriptionLines', () => {
+  it('drops the description over images drawn after the text, keeping the rest', () => {
+    const bitcoinPrice = status({
+      description: 'Market price of Bitcoin', cells: ['=bitcoin', '=litecoin', '4', '8', '2', '7', '0'],
+    })
+    expect(visibleDescriptionLines(bitcoinPrice, TEST_CAPABILITIES)).toEqual(['', ''])
+
+    const oneImage = status({ description: 'MOCK Share Price on a much longer line', cells: ['/MOCK/SHR', '=honey', '5', '7', ' ', ' ', ' '] })
+    expect(visibleDescriptionLines(oneImage, TEST_CAPABILITIES)).toEqual(['MOCK Share Price', '', 'line'])
+  })
+
+  it('keeps the description over the pair label, which is drawn with the text', () => {
+    const price = status({ description: 'MOCK Share Price', cells: ['/MOCK/SHR', '$', '1', '5', '7', ' ', ' '] })
+    expect(visibleDescriptionLines(price, TEST_CAPABILITIES)).toEqual(['MOCK Share Price'])
   })
 })
