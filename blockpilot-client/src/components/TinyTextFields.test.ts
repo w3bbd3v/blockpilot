@@ -1,9 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { ref } from 'vue'
 import TinyTextFields from './TinyTextFields.vue'
+import { capabilitiesKey } from '../capabilities'
+import { TEST_CAPABILITIES } from '../testCapabilities'
 
 function mountFields(props: Record<string, unknown> = {}) {
   return mount(TinyTextFields, {
+    global: { provide: { [capabilitiesKey as symbol]: ref(TEST_CAPABILITIES) } },
     props: {
       description: '', 'onUpdate:description': (value: string) => wrapper.setProps({ description: value }),
       note: '', 'onUpdate:note': (value: string) => wrapper.setProps({ note: value }),

@@ -5,6 +5,7 @@ import {
   type FirmwareCheck,
 } from '../api/adminApi'
 import { useStatusAction } from '../useStatusAction'
+import { useCapabilities } from '../capabilities'
 
 const confirmations = {
   reboot: {
@@ -25,7 +26,8 @@ type Confirmation = keyof typeof confirmations
 
 const confirming = ref<Confirmation | null>(null)
 const { status, message, working, run } = useStatusAction()
-const rateMinutes = ref(60)
+const { updateRate } = useCapabilities()
+const rateMinutes = ref(updateRate.maxMinutes)
 const firmware = ref<FirmwareCheck | null>(null)
 const firmwareWarningClosed = ref(false)
 
@@ -81,7 +83,7 @@ function confirm(confirmation: Confirmation) {
       <form class="actions rate-form" @submit.prevent="setRate">
         <label>
           Every
-          <input v-model.number="rateMinutes" name="rateMinutes" type="number" min="5" max="60" step="1" required />
+          <input v-model.number="rateMinutes" name="rateMinutes" type="number" :min="updateRate.minMinutes" :max="updateRate.maxMinutes" step="1" required />
           minutes
         </label>
         <button type="submit" :disabled="working">Set rate</button>

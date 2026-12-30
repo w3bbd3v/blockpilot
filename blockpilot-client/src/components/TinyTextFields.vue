@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
-import { MAX_DESCRIPTION, MAX_NOTE, descriptionCutOffAfter } from '../tinyText'
+import { descriptionCutOffAfter, maxDescriptionLength } from '../tinyText'
+import { useCapabilities } from '../capabilities'
 
 const description = defineModel<string>('description', { required: true })
 const note = defineModel<string>('note', { required: true })
 
+const capabilities = useCapabilities()
 const descriptionInput = ref<HTMLInputElement | null>(null)
 const tooLong = computed(() => {
-  const lastWord = descriptionCutOffAfter(description.value)
-  return lastWord === null ? '' : `Too long for the clock's 7 cells: it would be cut off after "${lastWord}".`
+  const lastWord = descriptionCutOffAfter(description.value, capabilities)
+  return lastWord === null ? '' : `Too long for the clock's ${capabilities.cells} cells: it would be cut off after "${lastWord}".`
 })
 // The form won't submit while the description can't fit.
 watchEffect(() => descriptionInput.value?.setCustomValidity(tooLong.value))
@@ -26,7 +28,7 @@ defineProps<{
       v-model="description"
       class="description"
       name="description"
-      :maxlength="MAX_DESCRIPTION"
+      :maxlength="maxDescriptionLength(capabilities)"
       placeholder="Description (optional), small along the top, e.g. MOCK Share Price"
       aria-label="Description"
       :aria-invalid="tooLong ? 'true' : undefined"
@@ -37,7 +39,7 @@ defineProps<{
       v-model="note"
       class="note"
       name="note"
-      :maxlength="MAX_NOTE"
+      :maxlength="capabilities.noteMaxLength"
       :disabled="!!noteDisabledReason"
       :placeholder="noteDisabledReason ?? 'Note (optional), small at the bottom right, e.g. Close'"
       aria-label="Note"

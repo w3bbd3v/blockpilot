@@ -24,8 +24,10 @@ public record Decoration(String pairTop, String pairBottom, String description, 
     public static final int DESCRIPTION_CHARS_PER_CELL = 16;
     /** One cell's width: the note has only been seen in the last cell. */
     public static final int MAX_NOTE = 16;
+    /** The longest top or bottom label the pair's half-height cell fits. */
+    public static final int MAX_PAIR_LABEL = 4;
 
-    private static final Pattern PAIR_PART = Pattern.compile("[A-Z0-9]{1,4}");
+    private static final Pattern PAIR_PART = Pattern.compile("[A-Z0-9]{1," + MAX_PAIR_LABEL + "}");
 
     public Decoration {
         pairTop = upperCaseOrNull(pairTop);
@@ -84,7 +86,7 @@ public record Decoration(String pairTop, String pairBottom, String description, 
 
     private static void requirePairPart(String value, String label) {
         if (value != null && !PAIR_PART.matcher(value).matches()) {
-            throw new InvalidDecorationException(label + " must be 1 to 4 letters or digits");
+            throw new InvalidDecorationException(label + " must be 1 to " + MAX_PAIR_LABEL + " letters or digits");
         }
     }
 

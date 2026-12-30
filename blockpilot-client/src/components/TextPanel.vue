@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { showText } from '../api/displayApi'
-import { DISPLAY_CELLS, countCells, fitToCells } from '../displayCells'
+import { countCells, fitToCells } from '../displayCells'
+import { useCapabilities } from '../capabilities'
 import { useDisplayRateLimit } from '../rateLimits'
 import { useDisplayAction } from '../displayStatus'
 import { tinyTextOrNull } from '../tinyText'
 import TinyTextFields from './TinyTextFields.vue'
 
+const { cells } = useCapabilities()
 const display = useDisplayRateLimit()
 const { message, changeDisplay } = useDisplayAction(display)
 const text = ref('')
@@ -15,7 +17,7 @@ const note = ref('')
 const cellsUsed = computed(() => countCells(text.value))
 
 watch(text, (value) => {
-  const fitted = fitToCells(value)
+  const fitted = fitToCells(value, cells)
   if (fitted !== value) text.value = fitted
 })
 
@@ -33,8 +35,8 @@ async function send() {
 
     <form class="text-form" @submit.prevent="send">
       <input v-model="text" placeholder="Text" aria-describedby="text-cells" required />
-      <span id="text-cells" class="cells" :aria-label="`${cellsUsed} of ${DISPLAY_CELLS} display cells used`">
-        {{ cellsUsed }}/{{ DISPLAY_CELLS }}
+      <span id="text-cells" class="cells" :aria-label="`${cellsUsed} of ${cells} display cells used`">
+        {{ cellsUsed }}/{{ cells }}
       </span>
       <button type="submit" :disabled="display.busy.value">Show</button>
       <TinyTextFields v-model:description="description" v-model:note="note" />

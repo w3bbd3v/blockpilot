@@ -5,9 +5,12 @@ import App from './App.vue'
 import * as displayApi from './api/displayApi'
 import * as dataSourceApi from './api/dataSourceApi'
 import * as adminApi from './api/adminApi'
+import * as capabilitiesApi from './api/capabilitiesApi'
+import { TEST_CAPABILITIES } from './testCapabilities'
 import { BlockClockBusyError, ServerUnreachableError } from './api/http'
 
 vi.mock('./api/displayApi')
+vi.mock('./api/capabilitiesApi')
 vi.mock('./api/adminApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./api/adminApi')>()
   return {
@@ -34,6 +37,7 @@ const marketPrice: displayApi.BlockClockStatus = {
 }
 
 beforeEach(() => {
+  vi.mocked(capabilitiesApi.getCapabilities).mockResolvedValue(TEST_CAPABILITIES)
   vi.mocked(displayApi.getStatus).mockResolvedValue(marketPrice)
   vi.mocked(displayApi.setColor).mockResolvedValue(undefined)
   vi.mocked(displayApi.flashLights).mockResolvedValue(true)
@@ -1032,5 +1036,58 @@ describe('Server not running', () => {
     expect(wrapper.find('.color-section .status').text())
       .toBe("Can't reach the BlockPilot server. Make sure it's running, then try again.")
     expect(wrapper.find('.presets button').attributes('disabled')).toBeUndefined()
+  })
+})
+
+describe('BlockClock limits', () => {
+  it('loads the limits from the server before showing the panels', async () => {
+    const wrapper = await mountApp()
+
+    expect(capabilitiesApi.getCapabilities).toHaveBeenCalledOnce()
+    expect(wrapper.find('.text-section').exists()).toBe(true)
+    expect(wrapper.find('.loading').exists()).toBe(false)
+  })
+
+  it('says it is loading until the limits arrive', async () => {
+    vi.mocked(capabilitiesApi.getCapabilities).mockReturnValue(new Promise(() => {}))
+
+    const wrapper = await mountApp()
+
+    expect(wrapper.find('.loading .status').text()).toBe('Loading…')
+    expect(wrapper.find('.loading .retry').exists()).toBe(false)
+    expect(wrapper.find('.text-section').exists()).toBe(false)
+  })
+
+  it('shows one message and a Retry button when the server can\'t be reached, instead of the panels', async () => {
+    vi.mocked(capabilitiesApi.getCapabilities).mockRejectedValue(new ServerUnreachableError())
+
+    const wrapper = await mountApp()
+
+    expect(wrapper.find('.loading .status').text()).toBe("Can't reach the BlockPilot server. Make sure it's running, then try again.")
+    expect(wrapper.find('.now-showing-section').exists()).toBe(false)
+    expect(displayApi.getStatus).not.toHaveBeenCalled()
+
+    vi.mocked(capabilitiesApi.getCapabilities).mockResolvedValue(TEST_CAPABILITIES)
+    await wrapper.find('.loading .retry').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.now-showing-section').exists()).toBe(true)
+    expect(displayApi.getStatus).toHaveBeenCalledOnce()
+  })
+
+  it('offers the images and limits the server sends', async () => {
+    vi.mocked(capabilitiesApi.getCapabilities).mockResolvedValue({
+      ...TEST_CAPABILITIES,
+      images: [{ name: 'honey', label: 'Honey badger' }, { name: 'moon', label: 'Moon' }],
+      updateRate: { minMinutes: 10, maxMinutes: 30 },
+      noteMaxLength: 12,
+    })
+
+    const wrapper = await mountApp()
+
+    expect(wrapper.findAll('.image-form select[name="image"] option').map((o) => o.text())).toEqual(['Honey badger', 'Moon'])
+    const rate = wrapper.find('input[name="rateMinutes"]').element as HTMLInputElement
+    expect([rate.min, rate.max, rate.value]).toEqual(['10', '30', '30'])
+    expect((wrapper.find('.text-form input[name="note"]').element as HTMLInputElement).maxLength).toBe(12)
   })
 })
