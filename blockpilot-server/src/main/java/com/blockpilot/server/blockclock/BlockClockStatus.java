@@ -17,10 +17,12 @@ import java.util.List;
  *                   pair written "/TOP/BOTTOM", or an image written "=name" (e.g. "=honey")
  * @param error      the clock is showing an error
  * @param menuActive the clock's on-screen menu is open
- * @param tags       the clock's own data tags, in its programmed sequence
+ * @param tags        the clock's own data tags, in its programmed sequence
+ * @param description the tiny text along the top left (the device's {@code tl_text}), or null
  */
 public record BlockClockStatus(String version, String showing, String label, List<String> cells,
-                               boolean error, boolean menuActive, List<String> tags) {
+                               boolean error, boolean menuActive, List<String> tags,
+                               String description) {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -56,7 +58,8 @@ public record BlockClockStatus(String version, String showing, String label, Lis
             cells,
             rendered.path("is_error").asBoolean(false),
             root.path("menu_active").asBoolean(false),
-            tags);
+            tags,
+            textOrNull(rendered.path("tl_text")));
     }
 
     private static String textOrNull(JsonNode node) {

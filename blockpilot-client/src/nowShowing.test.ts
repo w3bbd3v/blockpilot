@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { describeShowing, parseCell, parseCells } from './nowShowing'
+import { describeShowing, parseCell, parseCells, wrapDescription } from './nowShowing'
 import type { BlockClockStatus } from './api/displayApi'
 
 const status = (overrides: Partial<BlockClockStatus>): BlockClockStatus => ({
-  version: '1.2.3', showing: null, label: null, cells: [], error: false, menuActive: false, tags: [], ...overrides,
+  version: '1.2.3', showing: null, label: null, cells: [], error: false, menuActive: false, tags: [], description: null, ...overrides,
 })
 
 describe('parseCell', () => {
@@ -58,5 +58,27 @@ describe('describeShowing', () => {
 
   it('says when the clock\'s menu is open', () => {
     expect(describeShowing(status({ menuActive: true, showing: 'static.api' }))).toBe("The BlockClock's menu is open")
+  })
+})
+
+describe('wrapDescription', () => {
+  it('wraps between words, 16 characters over each cell, as the clock does', () => {
+    expect(wrapDescription('Coinbase ETH-USD Spot')).toEqual(['Coinbase ETH-USD', 'Spot'])
+    expect(wrapDescription('MOCK Share Price on a much longer line')).toEqual(['MOCK Share Price', 'on a much longer', 'line'])
+  })
+
+  it('cuts a word too long for one cell', () => {
+    expect(wrapDescription('Supercalifragilisticexpialidocious')).toEqual(['Supercalifragili', 'sticexpialidocio', 'us'])
+  })
+
+  it('drops whatever runs past the seventh cell', () => {
+    const lines = wrapDescription('word '.repeat(40))
+    expect(lines).toHaveLength(7)
+    expect(lines[6]).toBe('word word word')
+  })
+
+  it('has no lines without a description', () => {
+    expect(wrapDescription(null)).toEqual([])
+    expect(wrapDescription('   ')).toEqual([])
   })
 })

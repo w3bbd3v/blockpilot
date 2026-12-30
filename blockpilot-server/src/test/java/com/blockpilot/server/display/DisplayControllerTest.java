@@ -155,7 +155,7 @@ class DisplayControllerTest {
 
     @Test
     void status_returnsWhatTheBlockClockIsShowing() {
-        var status = new BlockClockStatus("1.2.3", null, null, List.of("/MOCK/USD", "$", "1", "5", "7.", "0", "5"), false, false, List.of());
+        var status = new BlockClockStatus("1.2.3", null, null, List.of("/MOCK/USD", "$", "1", "5", "7.", "0", "5"), false, false, List.of(), null);
         when(blockClockClient.execute(new GetStatus())).thenReturn(status);
 
         assertThat(controller.status()).isEqualTo(status);
@@ -194,6 +194,6 @@ class DisplayControllerTest {
 
     private void listTags(String... tags) {
         when(blockClockClient.execute(new GetStatus()))
-            .thenReturn(new BlockClockStatus("1.2.3", tags[0], null, List.of(), false, false, List.of(tags)));
+            .thenReturn(new BlockClockStatus("1.2.3", tags[0], null, List.of(), false, false, List.of(tags), null));
     }
 }

@@ -29,6 +29,7 @@ const marketPrice: displayApi.BlockClockStatus = {
   version: '1.2.3', showing: 'cm.markets.price', label: 'Market price of Bitcoin',
   cells: ['/BTC/USD', '$', '4', '8', '1', '9', '0'], error: false, menuActive: false,
   tags: ['cm.markets.price', 'coinbase.ETH-USD.spot'],
+  description: null,
 }
 
 beforeEach(() => {
@@ -110,6 +111,28 @@ describe('Now Showing', () => {
     expect(cells[6].classes()).toEqual(expect.arrayContaining(['pair', 'over-only']))
     expect(cells[6].find('.over').text()).toBe('.43')
     expect(cells[6].find('.line').exists()).toBe(false)
+  })
+
+  it('draws the description small along the top, wrapped over the cells like the clock', async () => {
+    vi.mocked(displayApi.getStatus).mockResolvedValue({
+      ...marketPrice, showing: 'static.api', label: null, description: 'MOCK Share Price on a much longer line',
+      cells: ['/MOCK/SHR', '1', '5', '7.', '4', '3', ' '],
+    })
+
+    const wrapper = await mountApp()
+
+    const lines = wrapper.findAll('.now-showing-section .cell').map((c) => c.find('.description-line'))
+    expect(lines.slice(0, 3).map((line) => line.text())).toEqual(['MOCK Share Price', 'on a much longer', 'line'])
+    expect(lines.slice(3).every((line) => !line.exists())).toBe(true)
+    expect(wrapper.find('.now-showing-section .cell .over').text()).toBe('MOCK')
+    expect(wrapper.find('.now-showing-section .cells').attributes('title')).toBe('MOCK Share Price on a much longer line')
+  })
+
+  it('draws no description when there is none', async () => {
+    const wrapper = await mountApp()
+
+    expect(wrapper.find('.now-showing-section .description-line').exists()).toBe(false)
+    expect(wrapper.find('.now-showing-section .cells').attributes('title')).toBeUndefined()
   })
 
   it('reads the display again when Refresh is clicked', async () => {

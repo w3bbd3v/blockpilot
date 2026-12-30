@@ -172,7 +172,7 @@ describe('getStatus', () => {
 
   it('GETs what the BlockClock is showing', async () => {
     const status = { version: '1.2.3', showing: 'static.api', label: null, cells: ['H', 'i'], error: false, menuActive: false,
-      tags: ['cm.markets.price'] }
+      tags: ['cm.markets.price'], description: 'Hi there' }
     vi.mocked(fetch).mockResolvedValue(jsonResponse(status, 200))
 
     await expect(getStatus()).resolves.toEqual(status)
