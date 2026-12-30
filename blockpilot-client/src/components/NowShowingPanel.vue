@@ -56,7 +56,8 @@ onMounted(refresh)
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #0b0b0b;
+  /* Pure black, the same as the pictures' own background, so text and image cells match. */
+  background: #000;
   border: 1px solid #a07c45;
   border-radius: 0.2rem;
   color: #f4f4f4;
