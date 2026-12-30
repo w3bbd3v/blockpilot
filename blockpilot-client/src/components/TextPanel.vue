@@ -9,6 +9,7 @@ const display = useDisplayRateLimit()
 const { message, changeDisplay } = useDisplayAction(display)
 const text = ref('')
 const description = ref('')
+const note = ref('')
 const cellsUsed = computed(() => countCells(text.value))
 
 watch(text, (value) => {
@@ -19,7 +20,8 @@ watch(text, (value) => {
 async function send() {
   const shown = text.value
   const described = description.value.trim()
-  await changeDisplay(() => showText(shown, described), `Showing "${shown}"`)
+  const noted = note.value.trim()
+  await changeDisplay(() => showText(shown, described, noted), `Showing "${shown}"`)
 }
 </script>
 
@@ -40,6 +42,14 @@ async function send() {
         maxlength="100"
         placeholder="Description (optional), small along the top"
         aria-label="Description"
+      />
+      <input
+        v-model="note"
+        class="note"
+        name="note"
+        maxlength="16"
+        placeholder="Note (optional), small at the bottom right"
+        aria-label="Note"
       />
     </form>
 
@@ -62,7 +72,8 @@ async function send() {
   font-variant-numeric: tabular-nums;
 }
 
-.text-form .description {
+.text-form .description,
+.text-form .note {
   flex-basis: 100%;
 }
 </style>

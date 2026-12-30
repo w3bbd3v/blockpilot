@@ -57,13 +57,14 @@ describe('showText', () => {
     })
   })
 
-  it('sends a description along with the text, and leaves out an empty one', async () => {
+  it('sends a description and note along with the text, and leaves out empty ones', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }))
 
-    await showText('HODL', 'Hold on for dear life')
-    await showText('HODL', '')
+    await showText('HODL', 'Hold on for dear life', 'Since 2013')
+    await showText('HODL', '', '')
 
-    expect(vi.mocked(fetch).mock.calls[0][1]?.body).toBe(JSON.stringify({ text: 'HODL', description: 'Hold on for dear life' }))
+    expect(vi.mocked(fetch).mock.calls[0][1]?.body)
+      .toBe(JSON.stringify({ text: 'HODL', description: 'Hold on for dear life', note: 'Since 2013' }))
     expect(vi.mocked(fetch).mock.calls[1][1]?.body).toBe(JSON.stringify({ text: 'HODL' }))
   })
 
@@ -172,7 +173,7 @@ describe('getStatus', () => {
 
   it('GETs what the BlockClock is showing', async () => {
     const status = { version: '1.2.3', showing: 'static.api', label: null, cells: ['H', 'i'], error: false, menuActive: false,
-      tags: ['cm.markets.price'], description: 'Hi there' }
+      tags: ['cm.markets.price'], description: 'Hi there', note: 'Close' }
     vi.mocked(fetch).mockResolvedValue(jsonResponse(status, 200))
 
     await expect(getStatus()).resolves.toEqual(status)

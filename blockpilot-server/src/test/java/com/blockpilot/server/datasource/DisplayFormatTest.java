@@ -146,4 +146,14 @@ class DisplayFormatTest {
     void small_showsTextValuesAsIs() {
         assertThat(DisplayFormat.of(null, null, null, CentsStyle.SMALL).render("A pear")).isEqualTo(text("A pear", Decoration.NONE));
     }
+
+    @Test
+    void small_refusesANoteBecauseTheCentsWipeItOut() {
+        var withNote = new Decoration("MOCK", "SHR", null, "Close");
+
+        assertThatThrownBy(() -> new DisplayFormat(withNote, "$", CentsStyle.SMALL))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("A note can't be shown with small cents: both use the last cell");
+        assertThat(new DisplayFormat(withNote, "$", CentsStyle.ALWAYS).decoration().note()).isEqualTo("Close");
+    }
 }

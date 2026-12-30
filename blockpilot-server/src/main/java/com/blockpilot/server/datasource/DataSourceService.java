@@ -58,7 +58,7 @@ public class DataSourceService {
 
     private static DisplayFormat toDisplayFormat(CreateDataSourceRequest request) {
         try {
-            var decoration = new Decoration(request.topLabel(), request.bottomLabel(), request.description());
+            var decoration = new Decoration(request.topLabel(), request.bottomLabel(), request.description(), request.note());
             return new DisplayFormat(decoration, request.currency(), request.cents());
         } catch (InvalidDecorationException | IllegalArgumentException e) {
             throw new InvalidDataSourceException(e.getMessage(), e);

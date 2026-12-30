@@ -9,31 +9,39 @@ import java.util.regex.Pattern;
 
 /**
  * What's drawn around the text: a label pair in place of the leftmost digit (top over bottom), which
- * leaves one fewer cell for the value, and a description in tiny type along the top left. The
- * description wraps between words from cell to cell, about 16 characters a cell, and takes no cells.
+ * leaves one fewer cell for the value, and tiny type that takes no cells: a description along the
+ * top left, wrapping between words about 16 characters a cell, and a short note at the bottom right.
  */
-public record Decoration(String pairTop, String pairBottom, String description) {
+public record Decoration(String pairTop, String pairBottom, String description, String note) {
 
-    public static final Decoration NONE = new Decoration(null, null, null);
+    public static final Decoration NONE = new Decoration(null, null, null, null);
     public static final int MAX_DESCRIPTION = 100;
+    /** One cell's width: the note has only been seen in the last cell. */
+    public static final int MAX_NOTE = 16;
 
     private static final Pattern PAIR_PART = Pattern.compile("[A-Z0-9]{1,4}");
 
     public Decoration {
         pairTop = upperCaseOrNull(pairTop);
         pairBottom = upperCaseOrNull(pairBottom);
-        description = description == null || description.isBlank() ? null : description.strip();
+        description = strippedOrNull(description);
+        note = strippedOrNull(note);
 
         if (pairBottom != null && pairTop == null) {
             throw new InvalidDecorationException("A bottom label needs a top label");
         }
         requirePairPart(pairTop, "Top label");
         requirePairPart(pairBottom, "Bottom label");
-        requireDescription(description);
+        requireTinyText(description, "Description", MAX_DESCRIPTION);
+        requireTinyText(note, "Note", MAX_NOTE);
     }
 
     public Decoration(String pairTop, String pairBottom) {
-        this(pairTop, pairBottom, null);
+        this(pairTop, pairBottom, null, null);
+    }
+
+    public Decoration(String pairTop, String pairBottom, String description) {
+        this(pairTop, pairBottom, description, null);
     }
 
     boolean hasPair() {
@@ -44,7 +52,7 @@ public record Decoration(String pairTop, String pairBottom, String description) 
         return pairTop != null ? DisplayText.CELLS - 1 : DisplayText.CELLS;
     }
 
-    /** Unlike the path, the device decodes query values, so the description is URL-encoded. */
+    /** Unlike the path, the device decodes query values, so the tiny text is URL-encoded. */
     String queryString() {
         List<String> parameters = new ArrayList<>();
         if (pairTop != null) {
@@ -52,6 +60,9 @@ public record Decoration(String pairTop, String pairBottom, String description) 
         }
         if (description != null) {
             parameters.add("tl=" + URLEncoder.encode(description, StandardCharsets.UTF_8));
+        }
+        if (note != null) {
+            parameters.add("br=" + URLEncoder.encode(note, StandardCharsets.UTF_8));
         }
         return parameters.isEmpty() ? "" : "?" + String.join("&", parameters);
     }
@@ -62,16 +73,20 @@ public record Decoration(String pairTop, String pairBottom, String description) 
         }
     }
 
-    private static void requireDescription(String description) {
-        if (description == null) {
+    private static void requireTinyText(String text, String name, int maxLength) {
+        if (text == null) {
             return;
         }
-        if (!description.chars().allMatch(c -> c >= ' ' && c <= '~')) {
-            throw new InvalidDecorationException("Description can only use plain letters, numbers, spaces and symbols");
+        if (!text.chars().allMatch(c -> c >= ' ' && c <= '~')) {
+            throw new InvalidDecorationException(name + " can only use plain letters, numbers, spaces and symbols");
         }
-        if (description.length() > MAX_DESCRIPTION) {
-            throw new InvalidDecorationException("Description must be at most " + MAX_DESCRIPTION + " characters");
+        if (text.length() > maxLength) {
+            throw new InvalidDecorationException(name + " must be at most " + maxLength + " characters");
         }
+    }
+
+    private static String strippedOrNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     private static String upperCaseOrNull(String value) {

@@ -50,6 +50,6 @@ class PickListedTagTest {
 
     private void listTags(String... tags) {
         when(client.execute(new GetStatus()))
-            .thenReturn(new BlockClockStatus("1.2.3", null, null, List.of(), false, false, List.of(tags), null));
+            .thenReturn(new BlockClockStatus("1.2.3", null, null, List.of(), false, false, List.of(tags), null, null));
     }
 }

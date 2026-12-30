@@ -19,10 +19,11 @@ import java.util.List;
  * @param menuActive the clock's on-screen menu is open
  * @param tags        the clock's own data tags, in its programmed sequence
  * @param description the tiny text along the top left (the device's {@code tl_text}), or null
+ * @param note        the tiny text at the bottom right (the device's {@code br_text}), or null
  */
 public record BlockClockStatus(String version, String showing, String label, List<String> cells,
                                boolean error, boolean menuActive, List<String> tags,
-                               String description) {
+                               String description, String note) {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -59,7 +60,8 @@ public record BlockClockStatus(String version, String showing, String label, Lis
             rendered.path("is_error").asBoolean(false),
             root.path("menu_active").asBoolean(false),
             tags,
-            textOrNull(rendered.path("tl_text")));
+            textOrNull(rendered.path("tl_text")),
+            textOrNull(rendered.path("br_text")));
     }
 
     private static String textOrNull(JsonNode node) {

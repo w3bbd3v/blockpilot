@@ -48,7 +48,7 @@ class DataSourceServiceTest {
     @Test
     void create_savesANormalizedDataSourceWithAGeneratedId() {
         DataSource result = service.create(
-            new CreateDataSourceRequest(" Mock ", " https://finnhub.io/api/v1/quote?symbol=MOCK ", " c ", "mock", "usd", null, " $ ", CentsStyle.SMALL));
+            new CreateDataSourceRequest(" Mock ", " https://finnhub.io/api/v1/quote?symbol=MOCK ", " c ", "mock", "usd", null, null, " $ ", CentsStyle.SMALL));
 
         assertThat(result.id()).isNotNull();
         assertThat(result.name()).isEqualTo("Mock");
@@ -59,16 +59,30 @@ class DataSourceServiceTest {
     }
 
     @Test
-    void create_keepsTheDescriptionWithTheLabels() {
+    void create_keepsTheDescriptionAndNoteWithTheLabels() {
         DataSource result = service.create(new CreateDataSourceRequest("Mock", "https://api.example.com", "c",
-            "MOCK", "SHR", " MOCK Share Price ", "$", CentsStyle.SMALL));
+            "MOCK", "SHR", " MOCK Share Price ", " Close ", "$", CentsStyle.ALWAYS));
 
-        assertThat(result.format().decoration()).isEqualTo(new Decoration("MOCK", "SHR", "MOCK Share Price"));
+        assertThat(result.format().decoration()).isEqualTo(new Decoration("MOCK", "SHR", "MOCK Share Price", "Close"));
     }
 
     @Test
     void create_rejectsADescriptionTheClockCannotDraw() {
-        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", null, null, "x".repeat(101), null, CentsStyle.TRIM));
+        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", null, null, "x".repeat(101), null, null, CentsStyle.TRIM));
+    }
+
+    @Test
+    void create_rejectsANoteWithSmallCents() {
+        var request = new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "MOCK", "SHR", null, "Close", "$", CentsStyle.SMALL);
+
+        assertThatThrownBy(() -> service.create(request))
+            .isInstanceOf(InvalidDataSourceException.class)
+            .hasMessage("A note can't be shown with small cents: both use the last cell");
+    }
+
+    @Test
+    void create_rejectsANoteLongerThanOneCell() {
+        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", null, null, null, "x".repeat(17), null, CentsStyle.TRIM));
     }
 
     @Test
@@ -103,13 +117,13 @@ class DataSourceServiceTest {
 
     @Test
     void create_rejectsLabelsTheBlockClockCannotDraw() {
-        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "STOCK", null, null, null, CentsStyle.TRIM));
-        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", null, "SHR", null, null, CentsStyle.TRIM));
+        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "STOCK", null, null, null, null, CentsStyle.TRIM));
+        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", null, "SHR", null, null, null, CentsStyle.TRIM));
     }
 
     @Test
     void create_rejectsCurrencyThatIsNotOneCharacter() {
-        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "MOCK", null, null, "USD", CentsStyle.TRIM));
+        assertInvalid(new CreateDataSourceRequest("Mock", "https://api.example.com", "c", "MOCK", null, null, null, "USD", CentsStyle.TRIM));
     }
 
     @Test
@@ -217,7 +231,7 @@ class DataSourceServiceTest {
     }
 
     private static CreateDataSourceRequest request(String name, String url, String fieldPath) {
-        return new CreateDataSourceRequest(name, url, fieldPath, null, null, null, null, CentsStyle.TRIM);
+        return new CreateDataSourceRequest(name, url, fieldPath, null, null, null, null, null, CentsStyle.TRIM);
     }
 
     private void assertInvalid(CreateDataSourceRequest request) {

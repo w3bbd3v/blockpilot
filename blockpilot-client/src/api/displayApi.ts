@@ -13,9 +13,10 @@ export async function flashLights(): Promise<boolean> {
   return flashed
 }
 
-/** The description, if any, is drawn in tiny type along the top left of the clock. */
-export async function showText(text: string, description?: string): Promise<void> {
-  await ensureOk(await postJson('/api/display/text', { text, description: description || undefined }), 'Failed to show text')
+/** The description and note, if any, are drawn in tiny type at the clock's top left and bottom right. */
+export async function showText(text: string, description?: string, note?: string): Promise<void> {
+  const body = { text, description: description || undefined, note: note || undefined }
+  await ensureOk(await postJson('/api/display/text', body), 'Failed to show text')
 }
 
 /** Positions run from 0 (far left) to 6 (far right). */
@@ -36,6 +37,8 @@ export interface BlockClockStatus {
   tags: string[]
   /** The tiny text along the top left (the device's tl_text), or null. */
   description: string | null
+  /** The tiny text at the bottom right (the device's br_text), or null. */
+  note: string | null
 }
 
 export async function getStatus(): Promise<BlockClockStatus> {

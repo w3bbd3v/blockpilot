@@ -15,6 +15,7 @@ const blankSource = () => ({
   topLabel: '',
   bottomLabel: '',
   description: '',
+  note: '',
   currency: '',
   cents: 'TRIM' as CentsStyle,
 })
@@ -35,6 +36,9 @@ const preset = computed({
 
 const topLabelHint = computed(() => matchingPreset(form)?.topLabelHint ?? 'Top, e.g. MOCK')
 
+// Small cents are drawn over the whole last cell after the text, which wipes the note out.
+const noteBlocked = computed(() => form.cents === 'SMALL')
+
 // A preset's suggested description follows the symbol, until the description is changed by hand.
 const suggestion = computed(() => suggestedDescription(form))
 watch(suggestion, (next, previous) => {
@@ -47,6 +51,7 @@ async function submit() {
     topLabel: form.topLabel || null,
     bottomLabel: form.bottomLabel || null,
     description: form.description.trim() || null,
+    note: noteBlocked.value ? null : form.note.trim() || null,
     currency: form.currency || null,
   })
   if (saved) Object.assign(form, blankSource())
@@ -86,6 +91,15 @@ async function submit() {
         placeholder="Description, small along the top, e.g. MOCK Share Price"
         aria-label="Description"
       />
+      <input
+        v-model="form.note"
+        class="note"
+        name="note"
+        maxlength="16"
+        :disabled="noteBlocked"
+        :placeholder="noteBlocked ? 'No note with small cents: they use the same cell' : 'Note, small at the bottom right, e.g. Close'"
+        aria-label="Note"
+      />
     </fieldset>
     <label class="cents">
       Cents
@@ -118,7 +132,8 @@ async function submit() {
   min-width: 0;
 }
 
-.labels .description {
+.labels .description,
+.labels .note {
   flex-basis: 100%;
 }
 
