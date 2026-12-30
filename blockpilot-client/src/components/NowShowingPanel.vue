@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useDisplayStatus } from '../displayStatus'
-import { describeShowing, parseCells, visibleDescriptionLines, visibleNote } from '../nowShowing'
+import { describeShowing, parseCells, visibleDescriptionLines, visibleNote, type Cell } from '../nowShowing'
 import { useCapabilities } from '../capabilities'
+import '@fontsource/antonio/600.css'
 
 const { status, message, working, refresh } = useDisplayStatus()
 
@@ -12,6 +13,7 @@ const caption = computed(() => (status.value ? describeShowing(status.value) : '
 const descriptionLines = computed(() => (status.value ? visibleDescriptionLines(status.value, capabilities) : []))
 const note = computed(() => (status.value ? visibleNote(status.value, capabilities) : null))
 const lastCell = capabilities.cells - 1
+const isWidePair = (cell: Cell) => cell.kind === 'pair' && Math.max(cell.over.length, cell.under.length) > 3
 const tinyText = computed(() => [status.value?.description, note.value].filter(Boolean).join(' · '))
 const label = computed(() => [caption.value, tinyText.value].filter(Boolean).join(' · '))
 
@@ -27,7 +29,7 @@ onMounted(refresh)
     </div>
 
     <div class="cells" role="img" :aria-label="label ? `BlockClock: ${label}` : 'BlockClock'" :title="tinyText || undefined">
-      <div v-for="(cell, i) in cells" :key="i" class="cell" :class="[cell.kind, { 'over-only': cell.kind === 'pair' && !cell.under }]">
+      <div v-for="(cell, i) in cells" :key="i" class="cell" :class="[cell.kind, { 'over-only': cell.kind === 'pair' && !cell.under, wide: isWidePair(cell) }]">
         <span v-if="descriptionLines[i]" class="description-line">{{ descriptionLines[i] }}</span>
         <span v-if="i === lastCell && note" class="note-line">{{ note }}</span>
         <template v-if="cell.kind === 'pair'">
@@ -39,7 +41,14 @@ onMounted(refresh)
           <img v-if="cell.picture" class="image-picture" :src="cell.picture" :alt="cell.label" :title="cell.label" />
           <span v-else class="image-name" :title="cell.name">{{ cell.label }}</span>
         </template>
-        <span v-else-if="cell.kind === 'character'">{{ cell.text }}</span>
+        <span v-else-if="cell.kind === 'character' && cell.text === '$'" class="dollar">
+          <svg viewBox="0 0 216 400" aria-hidden="true">
+            <path d="M144 159V124C144 104 128 89 108 89S72 104 72 124V150C72 170 84 180 102 189L116 211C132 220 144 230 144 250V276C144 296 128 311 108 311S72 296 72 276V256" />
+            <line x1="108" y1="57" x2="108" y2="343" />
+          </svg>
+          <span class="visually-hidden">$</span>
+        </span>
+        <span v-else-if="cell.kind === 'character'" class="glyph">{{ cell.text }}</span>
       </div>
     </div>
 
@@ -76,27 +85,78 @@ onMounted(refresh)
   overflow: hidden;
 }
 
-.character {
-  font-size: 2rem;
+/* Antonio is tall and narrow like the clock's own lettering. The sizes, in cell widths (cqw, which only
+   the cell's contents can use), come from a photo of the clock: digits fill about three quarters of the
+   cell's height, and each half of a label pair about a quarter, either side of a thick line almost as
+   wide as the cell. */
+.glyph,
+.pair .over,
+.pair .under {
+  font-family: Antonio, 'Arial Narrow', sans-serif;
   font-weight: 600;
+  line-height: 1;
 }
 
-.pair {
-  font-size: 0.8rem;
-  font-weight: 600;
-  gap: 0.2rem;
+.glyph {
+  font-size: 135cqw;
+  /* Antonio sits its digits low in the line; this centres them in the cell, level with the $. */
+  transform: translateY(-0.075em);
+}
+
+/* No font draws the clock's $, so it is drawn to match a photo of the clock, in the cell's own
+   216 x 400 grid: an open S with straight sides and rounded ends, and a thin stroke right through it,
+   scaled like the digits. */
+.dollar svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #f4f4f4;
+}
+
+.dollar path {
+  stroke-width: 25;
+  stroke-linecap: round;
+}
+
+.dollar line {
+  stroke-width: 11;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pair .over,
+.pair .under {
+  font-size: 52cqw;
+}
+
+/* Four letters, such as MOCK, need narrower letters to fit. */
+.pair.wide .over,
+.pair.wide .under {
+  font-size: 42cqw;
 }
 
 /* Small cents (".43") sit high in the cell, as the BlockClock draws them. */
 .pair.over-only {
   justify-content: flex-start;
-  padding-top: 0.6rem;
-  font-size: 1rem;
+}
+
+.pair.over-only .over {
+  margin-top: 40cqw;
 }
 
 .pair .line {
-  width: 80%;
-  border-top: 2px solid #f4f4f4;
+  width: 86%;
+  margin: 14cqw 0;
+  border-top: 5cqw solid #f4f4f4;
 }
 
 .image .image-picture {
