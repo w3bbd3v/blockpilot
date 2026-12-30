@@ -1,5 +1,6 @@
 package com.blockpilot.server.datasource;
 
+import com.blockpilot.server.blockclock.Decoration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -24,15 +25,15 @@ class DataSourceControllerTest {
 
     @Test
     void create_returnsTheCreatedSourceWithFlatLabels() {
-        var request = new CreateDataSourceRequest("MOCK Share Price", "https://api.example.com", "MOCK.usd", "MOCK", "USD", "$", CentsStyle.SMALL);
+        var request = new CreateDataSourceRequest("MOCK Share Price", "https://api.example.com", "MOCK.usd", "MOCK", "USD", "MOCK Share Price", "$", CentsStyle.SMALL);
         var created = new DataSource(UUID.randomUUID(), "MOCK Share Price", "https://api.example.com", "MOCK.usd",
-            DisplayFormat.of("MOCK", "USD", "$", CentsStyle.SMALL));
+            new DisplayFormat(new Decoration("MOCK", "USD", "MOCK Share Price"), "$", CentsStyle.SMALL));
         when(service.create(request)).thenReturn(created);
 
         DataSourceResponse response = controller.create(request);
 
         assertThat(response).isEqualTo(new DataSourceResponse(created.id(), "MOCK Share Price", "https://api.example.com",
-            "MOCK.usd", "MOCK", "USD", "$", CentsStyle.SMALL));
+            "MOCK.usd", "MOCK", "USD", "MOCK Share Price", "$", CentsStyle.SMALL));
     }
 
     @Test
@@ -41,7 +42,7 @@ class DataSourceControllerTest {
         when(service.findAll()).thenReturn(List.of(source));
 
         assertThat(controller.list()).containsExactly(new DataSourceResponse(source.id(), "MOCK",
-            "https://api.example.com", "price", null, null, null, CentsStyle.TRIM));
+            "https://api.example.com", "price", null, null, null, null, CentsStyle.TRIM));
     }
 
     @Test

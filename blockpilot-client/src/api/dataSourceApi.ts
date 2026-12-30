@@ -17,6 +17,8 @@ export const CENTS_STYLES: readonly { value: CentsStyle, label: string, summary:
 export interface DataSourceFormat {
   topLabel?: string | null
   bottomLabel?: string | null
+  /** Tiny text along the top left of the clock, such as "MOCK Share Price". */
+  description?: string | null
   currency?: string | null
   cents?: CentsStyle
 }

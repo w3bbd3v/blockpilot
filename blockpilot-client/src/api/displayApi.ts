@@ -13,8 +13,9 @@ export async function flashLights(): Promise<boolean> {
   return flashed
 }
 
-export async function showText(text: string): Promise<void> {
-  await ensureOk(await postJson('/api/display/text', { text }), 'Failed to show text')
+/** The description, if any, is drawn in tiny type along the top left of the clock. */
+export async function showText(text: string, description?: string): Promise<void> {
+  await ensureOk(await postJson('/api/display/text', { text, description: description || undefined }), 'Failed to show text')
 }
 
 /** Positions run from 0 (far left) to 6 (far right). */

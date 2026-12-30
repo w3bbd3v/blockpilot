@@ -39,13 +39,57 @@ class DecorationTest {
     @Test
     void rejectsBottomLabelWithoutTopLabel() {
         assertThatThrownBy(() -> new Decoration(null, "SHR"))
-            .isInstanceOf(IllegalArgumentException.class)
+            .isInstanceOf(InvalidDecorationException.class)
             .hasMessageContaining("top label");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"STOCK", "A/B", "A B", "€"})
     void rejectsLabelsTheDeviceCannotDraw(String label) {
-        assertThatThrownBy(() -> new Decoration(label, null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Decoration(label, null)).isInstanceOf(InvalidDecorationException.class);
+    }
+
+    @Test
+    void description_isSentAsTopLeftTextAndTakesNoCells() {
+        var decoration = new Decoration(null, null, "Market price");
+
+        assertThat(decoration.queryString()).isEqualTo("?tl=Market+price");
+        assertThat(decoration.freeCells()).isEqualTo(7);
+        assertThat(decoration.hasPair()).isFalse();
+    }
+
+    @Test
+    void description_followsThePair() {
+        assertThat(new Decoration("MOCK", "SHR", "MOCK Share Price").queryString())
+            .isEqualTo("?pair=MOCK/SHR&tl=MOCK+Share+Price");
+    }
+
+    @Test
+    void description_encodesCharactersThatWouldChangeTheQuery() {
+        assertThat(new Decoration(null, null, "Up 5% & #1? a/b").queryString())
+            .isEqualTo("?tl=Up+5%25+%26+%231%3F+a%2Fb");
+    }
+
+    @Test
+    void description_isTrimmedAndBlankMeansNone() {
+        assertThat(new Decoration(null, null, "  MOCK Share Price ").description()).isEqualTo("MOCK Share Price");
+        assertThat(new Decoration(null, null, " ")).isEqualTo(Decoration.NONE);
+        assertThat(new Decoration("MOCK", "SHR")).isEqualTo(new Decoration("MOCK", "SHR", null));
+    }
+
+    @Test
+    void description_allowsUpToOneHundredCharacters() {
+        assertThat(new Decoration(null, null, "x".repeat(100)).description()).hasSize(100);
+        assertThatThrownBy(() -> new Decoration(null, null, "x".repeat(101)))
+            .isInstanceOf(InvalidDecorationException.class)
+            .hasMessage("Description must be at most 100 characters");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"café", "Price €", "line\nbreak", "tab\there"})
+    void description_rejectsCharactersTheDeviceCannotDraw(String description) {
+        assertThatThrownBy(() -> new Decoration(null, null, description))
+            .isInstanceOf(InvalidDecorationException.class)
+            .hasMessage("Description can only use plain letters, numbers, spaces and symbols");
     }
 }

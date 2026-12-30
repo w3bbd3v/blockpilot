@@ -57,6 +57,16 @@ describe('showText', () => {
     })
   })
 
+  it('sends a description along with the text, and leaves out an empty one', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }))
+
+    await showText('HODL', 'Hold on for dear life')
+    await showText('HODL', '')
+
+    expect(vi.mocked(fetch).mock.calls[0][1]?.body).toBe(JSON.stringify({ text: 'HODL', description: 'Hold on for dear life' }))
+    expect(vi.mocked(fetch).mock.calls[1][1]?.body).toBe(JSON.stringify({ text: 'HODL' }))
+  })
+
   it('throws when response is not ok', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 400 }))
 

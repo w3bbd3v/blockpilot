@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { LABEL_PRESETS, matchingPreset, presetFields } from './labelPresets'
+import { LABEL_PRESETS, matchingPreset, presetFields, suggestedDescription } from './labelPresets'
 
 const stock = LABEL_PRESETS.find((preset) => preset.id === 'stock')!
 
@@ -28,5 +28,15 @@ describe('label presets', () => {
 
   it('clears the preset labels when no preset is chosen', () => {
     expect(presetFields(undefined)).toEqual({ bottomLabel: '', currency: '', cents: 'TRIM' })
+  })
+
+  it('suggests "SYMBOL Share Price" for a stock once the symbol is typed', () => {
+    const stockLabels = { ...presetFields(stock), topLabel: ' mock ' }
+    expect(suggestedDescription(stockLabels)).toBe('MOCK Share Price')
+    expect(suggestedDescription({ ...stockLabels, topLabel: '' })).toBe('')
+  })
+
+  it('suggests no description without a matching preset', () => {
+    expect(suggestedDescription({ topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', cents: 'SMALL' })).toBe('')
   })
 })
