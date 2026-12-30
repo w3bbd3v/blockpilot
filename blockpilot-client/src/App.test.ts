@@ -357,6 +357,58 @@ describe('Data Sources', () => {
       .toBe("Can't reach the BlockPilot server. Make sure it's running, then try again.")
   })
 
+  it('fills in the stock share price labels from the preset, leaving the symbol to type', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.source-form select[name="preset"]').setValue('stock')
+
+    const field = (name: string) => wrapper.find(`.source-form [name="${name}"]`).element as HTMLInputElement
+    expect(field('bottomLabel').value).toBe('SHR')
+    expect(field('currency').value).toBe('$')
+    expect(field('cents').value).toBe('SMALL')
+    expect(field('topLabel').value).toBe('')
+    expect(field('topLabel').placeholder).toBe('Symbol, e.g. MOCK')
+    expect(field('topLabel').required).toBe(true)
+  })
+
+  it('saves a stock share price source with its symbol', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.source-form input[name="name"]').setValue('MOCK Share Price')
+    await wrapper.find('.source-form input[name="url"]').setValue('https://example.com/quote?symbol=MOCK')
+    await wrapper.find('.source-form input[name="fieldPath"]').setValue('c')
+    await wrapper.find('.source-form select[name="preset"]').setValue('stock')
+    await wrapper.find('.source-form input[name="topLabel"]').setValue('MOCK')
+    await wrapper.find('.source-form').trigger('submit')
+    await flushPromises()
+
+    expect(dataSourceApi.createDataSource).toHaveBeenCalledWith({
+      name: 'MOCK Share Price', url: 'https://example.com/quote?symbol=MOCK', fieldPath: 'c',
+      topLabel: 'MOCK', bottomLabel: 'SHR', currency: '$', cents: 'SMALL',
+    })
+    expect((wrapper.find('.source-form select[name="preset"]').element as HTMLSelectElement).value).toBe('')
+  })
+
+  it('shows the preset as None once a preset label is changed by hand', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.source-form select[name="preset"]').setValue('stock')
+    await wrapper.find('.source-form select[name="cents"]').setValue('ALWAYS')
+
+    expect((wrapper.find('.source-form select[name="preset"]').element as HTMLSelectElement).value).toBe('')
+    expect((wrapper.find('.source-form input[name="bottomLabel"]').element as HTMLInputElement).value).toBe('SHR')
+  })
+
+  it('clears the preset labels but keeps the symbol when None is chosen', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.source-form select[name="preset"]').setValue('stock')
+    await wrapper.find('.source-form input[name="topLabel"]').setValue('MOCK')
+    await wrapper.find('.source-form select[name="preset"]').setValue('')
+
+    const field = (name: string) => wrapper.find(`.source-form [name="${name}"]`).element as HTMLInputElement
+    expect(field('topLabel').value).toBe('MOCK')
+    expect(field('bottomLabel').value).toBe('')
+    expect(field('currency').value).toBe('')
+    expect(field('cents').value).toBe('TRIM')
+  })
+
   it('adds a new data source when the form is submitted', async () => {
     const wrapper = await mountApp()
 
