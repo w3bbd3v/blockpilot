@@ -30,16 +30,18 @@ async function send() {
 </script>
 
 <template>
-  <section class="text-section">
-    <h2>Display Text</h2>
+  <section class="text-section card">
+    <h2>Text</h2>
 
     <form class="text-form" @submit.prevent="send">
-      <input v-model="text" placeholder="Text" aria-describedby="text-cells" required />
-      <span id="text-cells" class="cells" :aria-label="`${cellsUsed} of ${cells} display cells used`">
-        {{ cellsUsed }}/{{ cells }}
-      </span>
-      <button type="submit" :disabled="display.busy.value">Show</button>
+      <div class="text-row">
+        <input v-model="text" class="text" placeholder="Text, e.g. HODL" aria-label="Text" aria-describedby="text-cells" required />
+        <span id="text-cells" class="cells" :aria-label="`${cellsUsed} of ${cells} display cells used`">
+          {{ cellsUsed }}/{{ cells }}
+        </span>
+      </div>
       <TinyTextFields v-model:description="description" v-model:note="note" />
+      <button type="submit" :disabled="display.busy.value">Show on clock</button>
     </form>
 
     <p v-if="message" class="status" role="status">{{ message }}</p>
@@ -49,15 +51,33 @@ async function send() {
 <style scoped>
 .text-form {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.text-row {
+  display: flex;
   gap: 0.5rem;
   align-items: center;
 }
 
+.text {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  letter-spacing: 0.1em;
+}
+
+.text::placeholder {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
 .cells {
   min-width: 2.5em;
-  font-size: 0.875rem;
-  color: #555;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 </style>

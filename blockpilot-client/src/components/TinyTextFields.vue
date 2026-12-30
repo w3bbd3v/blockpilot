@@ -63,6 +63,6 @@ defineProps<{
 .too-long {
   margin: -0.25rem 0 0;
   font-size: 0.8rem;
-  color: #b42318;
+  color: var(--error);
 }
 </style>

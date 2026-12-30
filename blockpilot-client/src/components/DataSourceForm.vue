@@ -70,9 +70,9 @@ async function submit() {
 
 <template>
   <form class="source-form" @submit.prevent="submit">
-    <input v-model="form.name" name="name" placeholder="Name" required />
-    <input v-model="form.url" name="url" type="url" placeholder="URL" required />
-    <input v-model="form.fieldPath" name="fieldPath" placeholder="Field path" required />
+    <input v-model="form.name" name="name" placeholder="Name" aria-label="Name" required />
+    <input v-model="form.url" name="url" type="url" placeholder="URL" aria-label="URL" required />
+    <input v-model="form.fieldPath" name="fieldPath" placeholder="Field path" aria-label="Field path" required />
     <fieldset class="labels">
       <legend>Clock labels (optional)</legend>
       <label class="preset">
@@ -105,7 +105,7 @@ async function submit() {
         <option v-for="style in CENTS_STYLES" :key="style.value" :value="style.value">{{ style.label }}</option>
       </select>
     </label>
-    <button type="submit">Add</button>
+    <button type="submit">Add source</button>
   </form>
 </template>
 
@@ -114,15 +114,14 @@ async function submit() {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  margin-bottom: 1rem;
 }
 
 .labels {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  border: 1px solid #ccc;
-  padding: 0.5rem;
+  margin: 0;
+  padding: 0.75rem;
 }
 
 .labels input {
@@ -146,5 +145,11 @@ async function submit() {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+}
+
+.cents select,
+.preset select {
+  flex: 1;
+  min-width: 0;
 }
 </style>

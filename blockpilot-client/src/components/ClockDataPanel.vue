@@ -28,8 +28,9 @@ const redrawCurrent = () => changeDisplay(redraw, 'Redrawing the current data ta
 </script>
 
 <template>
-  <section class="clock-data-section">
-    <h2>BlockClock Data</h2>
+  <section class="clock-data-section card">
+    <h2>The clock's own feeds</h2>
+    <p class="hint">Only tags the clock lists can be picked.</p>
 
     <form v-if="tags.length" class="clock-data-form" @submit.prevent="show">
       <label>
@@ -64,8 +65,22 @@ const redrawCurrent = () => changeDisplay(redraw, 'Redrawing the current data ta
   margin-top: 0.5rem;
 }
 
+.clock-data-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 12rem;
+}
+
+.clock-data-form {
+  align-items: flex-end;
+}
+
+.hint,
 .no-tags {
-  font-size: 0.875rem;
-  color: #555;
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--muted);
 }
 </style>
