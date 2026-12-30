@@ -19,7 +19,7 @@ describe('TinyTextFields', () => {
   it('limits the description and note to what the clock takes', () => {
     wrapper = mountFields()
 
-    expect(input('description').maxLength).toBe(100)
+    expect(input('description').maxLength).toBe(118)
     expect(input('note').maxLength).toBe(16)
   })
 
@@ -47,5 +47,26 @@ describe('TinyTextFields', () => {
 
     expect(input('note').disabled).toBe(false)
     expect(input('note').placeholder).toBe('Note (optional), small at the bottom right, e.g. Close')
+  })
+
+  it('warns, and keeps the form from saving, when the description would be cut off', async () => {
+    wrapper = mountFields()
+    await wrapper.find('input[name="description"]').setValue(
+      'Babbage dreamed and Ada wrote, Turing cracked the code, ENIAC hummed, the chip was born, and Unix paved the road')
+
+    const warning = 'Too long for the clock\'s 7 cells: it would be cut off after "the".'
+    expect(wrapper.find('.too-long').text()).toBe(warning)
+    expect(input('description').validationMessage).toBe(warning)
+    expect(input('description').getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('clears the warning once the description fits', async () => {
+    wrapper = mountFields()
+    await wrapper.find('input[name="description"]').setValue('word '.repeat(30))
+    await wrapper.find('input[name="description"]').setValue('MOCK Share Price')
+
+    expect(wrapper.find('.too-long').exists()).toBe(false)
+    expect(input('description').validationMessage).toBe('')
+    expect(input('description').getAttribute('aria-invalid')).toBeNull()
   })
 })
