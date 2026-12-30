@@ -5,6 +5,8 @@ import com.blockpilot.server.blockclock.BlockClockImage;
 import com.blockpilot.server.blockclock.BlockClockStatus;
 import com.blockpilot.server.blockclock.CellPosition;
 import com.blockpilot.server.blockclock.DataTag;
+import com.blockpilot.server.blockclock.Decoration;
+import com.blockpilot.server.blockclock.InvalidDecorationException;
 import com.blockpilot.server.blockclock.DisplayText;
 import com.blockpilot.server.blockclock.FlashLights;
 import com.blockpilot.server.blockclock.FlashResult;
@@ -52,21 +54,36 @@ class DisplayControllerTest {
 
     @Test
     void showText_delegatesToClientWithText() {
-        controller.showText(new TextRequest("HODL"));
+        controller.showText(new TextRequest("HODL", null));
 
         verify(blockClockClient).execute(new ShowText(new DisplayText("HODL")));
     }
 
     @Test
+    void showText_sendsTheDescriptionAsTopLeftText() {
+        controller.showText(new TextRequest("HODL", "Hold on for dear life"));
+
+        verify(blockClockClient).execute(new ShowText(new DisplayText("HODL"), new Decoration(null, null, "Hold on for dear life")));
+    }
+
+    @Test
+    void showText_rejectsADescriptionTheClockCannotDraw() {
+        assertThatThrownBy(() -> controller.showText(new TextRequest("HODL", "Café")))
+            .isInstanceOf(InvalidDecorationException.class);
+
+        verifyNoInteractions(blockClockClient);
+    }
+
+    @Test
     void showText_allowsSpaces() {
-        controller.showText(new TextRequest("A pear"));
+        controller.showText(new TextRequest("A pear", null));
 
         verify(blockClockClient).execute(new ShowText(new DisplayText("A pear")));
     }
 
     @Test
     void showText_rejectsBlankText() {
-        assertThatThrownBy(() -> controller.showText(new TextRequest("  ")))
+        assertThatThrownBy(() -> controller.showText(new TextRequest("  ", null)))
             .isInstanceOf(InvalidDisplayTextException.class);
 
         verifyNoInteractions(blockClockClient);
@@ -74,7 +91,7 @@ class DisplayControllerTest {
 
     @Test
     void showText_rejectsCharactersTheBlockClockCannotReceive() {
-        assertThatThrownBy(() -> controller.showText(new TextRequest("A/B")))
+        assertThatThrownBy(() -> controller.showText(new TextRequest("A/B", null)))
             .isInstanceOf(InvalidDisplayTextException.class);
 
         verifyNoInteractions(blockClockClient);
@@ -82,7 +99,7 @@ class DisplayControllerTest {
 
     @Test
     void showText_rejectsMissingText() {
-        assertThatThrownBy(() -> controller.showText(new TextRequest(null)))
+        assertThatThrownBy(() -> controller.showText(new TextRequest(null, null)))
             .isInstanceOf(InvalidDisplayTextException.class);
 
         verifyNoInteractions(blockClockClient);
@@ -90,7 +107,7 @@ class DisplayControllerTest {
 
     @Test
     void showText_rejectsTextLongerThanTheDisplay() {
-        assertThatThrownBy(() -> controller.showText(new TextRequest("HODL HODL")))
+        assertThatThrownBy(() -> controller.showText(new TextRequest("HODL HODL", null)))
             .isInstanceOf(InvalidDisplayTextException.class)
             .hasMessage("Text must fit the BlockClock's 7 cells");
 

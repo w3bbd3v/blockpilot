@@ -5,6 +5,7 @@ import com.blockpilot.server.blockclock.BlockClockImage;
 import com.blockpilot.server.blockclock.BlockClockStatus;
 import com.blockpilot.server.blockclock.CellPosition;
 import com.blockpilot.server.blockclock.DataTag;
+import com.blockpilot.server.blockclock.Decoration;
 import com.blockpilot.server.blockclock.DisplayText;
 import com.blockpilot.server.blockclock.FlashLights;
 import com.blockpilot.server.blockclock.FlashResult;
@@ -53,7 +54,7 @@ public class DisplayController {
     @PostMapping("/text")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void showText(@RequestBody TextRequest request) {
-        blockClockClient.execute(new ShowText(new DisplayText(request.text())));
+        blockClockClient.execute(new ShowText(new DisplayText(request.text()), new Decoration(null, null, request.description())));
     }
 
     @PostMapping("/image")

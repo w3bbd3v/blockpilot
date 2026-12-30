@@ -1,3 +1,4 @@
 package com.blockpilot.server.display;
 
-public record TextRequest(String text) {}
+/** Text for the cells, and an optional description drawn small along the top left. */
+public record TextRequest(String text, String description) {}

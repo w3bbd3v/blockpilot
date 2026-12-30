@@ -240,7 +240,15 @@ describe('Display Text', () => {
     const wrapper = await mountApp()
     await submitText(wrapper)
 
-    expect(displayApi.showText).toHaveBeenCalledWith('HODL')
+    expect(displayApi.showText).toHaveBeenCalledWith('HODL', '')
+  })
+
+  it('sends the optional description with the text', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.text-form input[name="description"]').setValue('  Hold on for dear life ')
+    await submitText(wrapper)
+
+    expect(displayApi.showText).toHaveBeenCalledWith('HODL', 'Hold on for dear life')
   })
 
   it('shows a status message after a successful send', async () => {
@@ -274,14 +282,14 @@ describe('Display Text cell limit', () => {
 
     expect(wrapper.find('.text-form input').element).toHaveProperty('value', 'HODL HO')
     expect(wrapper.find('.text-form .cells').text()).toBe('7/7')
-    expect(displayApi.showText).toHaveBeenCalledWith('HODL HO')
+    expect(displayApi.showText).toHaveBeenCalledWith('HODL HO', '')
   })
 
   it('allows a period that shares a cell', async () => {
     const wrapper = await mountApp()
     await submitText(wrapper, '1234.567')
 
-    expect(displayApi.showText).toHaveBeenCalledWith('1234.567')
+    expect(displayApi.showText).toHaveBeenCalledWith('1234.567', '')
   })
 })
 
@@ -382,9 +390,41 @@ describe('Data Sources', () => {
 
     expect(dataSourceApi.createDataSource).toHaveBeenCalledWith({
       name: 'MOCK Share Price', url: 'https://example.com/quote?symbol=MOCK', fieldPath: 'c',
-      topLabel: 'MOCK', bottomLabel: 'SHR', currency: '$', cents: 'SMALL',
+      topLabel: 'MOCK', bottomLabel: 'SHR', description: 'MOCK Share Price', currency: '$', cents: 'SMALL',
     })
     expect((wrapper.find('.source-form select[name="preset"]').element as HTMLSelectElement).value).toBe('')
+    expect((wrapper.find('.source-form input[name="description"]').element as HTMLInputElement).value).toBe('')
+  })
+
+  it('suggests the stock description from the symbol as it is typed', async () => {
+    const wrapper = await mountApp()
+    const description = () => (wrapper.find('.source-form input[name="description"]').element as HTMLInputElement).value
+    await wrapper.find('.source-form select[name="preset"]').setValue('stock')
+    expect(description()).toBe('')
+
+    await wrapper.find('.source-form input[name="topLabel"]').setValue('mo')
+    expect(description()).toBe('MO Share Price')
+    await wrapper.find('.source-form input[name="topLabel"]').setValue('MOCK')
+    expect(description()).toBe('MOCK Share Price')
+  })
+
+  it('keeps a description typed by hand when the symbol changes', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.source-form select[name="preset"]').setValue('stock')
+    await wrapper.find('.source-form input[name="topLabel"]').setValue('MOCK')
+    await wrapper.find('.source-form input[name="description"]').setValue('My favourite MOCK')
+    await wrapper.find('.source-form input[name="topLabel"]').setValue('MOK')
+
+    expect((wrapper.find('.source-form input[name="description"]').element as HTMLInputElement).value).toBe('My favourite MOCK')
+  })
+
+  it('clears the suggested description with the preset when None is chosen', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.source-form select[name="preset"]').setValue('stock')
+    await wrapper.find('.source-form input[name="topLabel"]').setValue('MOCK')
+    await wrapper.find('.source-form select[name="preset"]').setValue('')
+
+    expect((wrapper.find('.source-form input[name="description"]').element as HTMLInputElement).value).toBe('')
   })
 
   it('shows the preset as None once a preset label is changed by hand', async () => {
@@ -420,7 +460,7 @@ describe('Data Sources', () => {
 
     expect(dataSourceApi.createDataSource).toHaveBeenCalledWith({
       name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd',
-      topLabel: null, bottomLabel: null, currency: null, cents: 'TRIM',
+      topLabel: null, bottomLabel: null, description: null, currency: null, cents: 'TRIM',
     })
     expect(wrapper.find('.source-list').text()).toContain('ETH Price')
   })
@@ -447,13 +487,15 @@ describe('Data Sources', () => {
     await wrapper.find('.source-form input[name="bottomLabel"]').setValue('USD')
     await wrapper.find('.source-form input[name="currency"]').setValue('$')
     await wrapper.find('.source-form select[name="cents"]').setValue('ALWAYS')
+    await wrapper.find('.source-form input[name="description"]').setValue(' MOCK in dollars ')
     await wrapper.find('.source-form').trigger('submit')
     await flushPromises()
 
     expect(dataSourceApi.createDataSource).toHaveBeenCalledWith({
       name: 'Mock', url: 'https://finnhub.io/api/v1/quote?symbol=MOCK', fieldPath: 'c',
-      topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', cents: 'ALWAYS',
+      topLabel: 'MOCK', bottomLabel: 'USD', description: 'MOCK in dollars', currency: '$', cents: 'ALWAYS',
     })
+    expect(wrapper.find('.source-form input[name="description"]').element).toHaveProperty('value', '')
     expect(wrapper.find('.source-form input[name="topLabel"]').element).toHaveProperty('value', '')
     expect(wrapper.find('.source-form select[name="cents"]').element).toHaveProperty('value', 'TRIM')
   })

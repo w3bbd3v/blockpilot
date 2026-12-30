@@ -12,10 +12,13 @@ export interface LabelPreset {
   cents: CentsStyle
   /** Placeholder for the top label the preset leaves to you. */
   topLabelHint: string
+  /** The description to suggest once the top label is filled in. */
+  describe?: (topLabel: string) => string
 }
 
 export const LABEL_PRESETS: readonly LabelPreset[] = [
-  { id: 'stock', name: 'Stock share price', bottomLabel: 'SHR', currency: '$', cents: 'SMALL', topLabelHint: 'Symbol, e.g. MOCK' },
+  { id: 'stock', name: 'Stock share price', bottomLabel: 'SHR', currency: '$', cents: 'SMALL', topLabelHint: 'Symbol, e.g. MOCK',
+    describe: (symbol) => `${symbol} Share Price` },
 ]
 
 export interface PresetFields {
@@ -35,4 +38,11 @@ export function presetFields(preset: LabelPreset | undefined): PresetFields {
   return preset
     ? { bottomLabel: preset.bottomLabel, currency: preset.currency, cents: preset.cents }
     : { bottomLabel: '', currency: '', cents: 'TRIM' }
+}
+
+/** The description a matching preset suggests for these labels, or '' when there's none to suggest. */
+export function suggestedDescription(fields: PresetFields & { topLabel: string }): string {
+  const symbol = fields.topLabel.trim().toUpperCase()
+  const describe = matchingPreset(fields)?.describe
+  return describe && symbol ? describe(symbol) : ''
 }

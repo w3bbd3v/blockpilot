@@ -2,6 +2,8 @@ package com.blockpilot.server.datasource;
 
 import com.blockpilot.server.blockclock.BlockClockAction;
 import com.blockpilot.server.blockclock.BlockClockClient;
+import com.blockpilot.server.blockclock.Decoration;
+import com.blockpilot.server.blockclock.InvalidDecorationException;
 import com.blockpilot.server.blockclock.InvalidDisplayTextException;
 import org.springframework.stereotype.Service;
 
@@ -56,8 +58,9 @@ public class DataSourceService {
 
     private static DisplayFormat toDisplayFormat(CreateDataSourceRequest request) {
         try {
-            return DisplayFormat.of(request.topLabel(), request.bottomLabel(), request.currency(), request.cents());
-        } catch (IllegalArgumentException e) {
+            var decoration = new Decoration(request.topLabel(), request.bottomLabel(), request.description());
+            return new DisplayFormat(decoration, request.currency(), request.cents());
+        } catch (InvalidDecorationException | IllegalArgumentException e) {
             throw new InvalidDataSourceException(e.getMessage(), e);
         }
     }

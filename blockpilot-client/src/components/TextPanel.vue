@@ -8,6 +8,7 @@ import { useDisplayAction } from '../displayStatus'
 const display = useDisplayRateLimit()
 const { message, changeDisplay } = useDisplayAction(display)
 const text = ref('')
+const description = ref('')
 const cellsUsed = computed(() => countCells(text.value))
 
 watch(text, (value) => {
@@ -17,7 +18,8 @@ watch(text, (value) => {
 
 async function send() {
   const shown = text.value
-  await changeDisplay(() => showText(shown), `Showing "${shown}"`)
+  const described = description.value.trim()
+  await changeDisplay(() => showText(shown, described), `Showing "${shown}"`)
 }
 </script>
 
@@ -31,6 +33,14 @@ async function send() {
         {{ cellsUsed }}/{{ DISPLAY_CELLS }}
       </span>
       <button type="submit" :disabled="display.busy.value">Show</button>
+      <input
+        v-model="description"
+        class="description"
+        name="description"
+        maxlength="100"
+        placeholder="Description (optional), small along the top"
+        aria-label="Description"
+      />
     </form>
 
     <p v-if="message" class="status" role="status">{{ message }}</p>
@@ -40,6 +50,7 @@ async function send() {
 <style scoped>
 .text-form {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
@@ -49,5 +60,9 @@ async function send() {
   font-size: 0.875rem;
   color: #555;
   font-variant-numeric: tabular-nums;
+}
+
+.text-form .description {
+  flex-basis: 100%;
 }
 </style>

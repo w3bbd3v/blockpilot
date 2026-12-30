@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { reactive, computed, ref, nextTick } from 'vue'
+import { reactive, computed, ref, nextTick, watch } from 'vue'
 import { CENTS_STYLES, type CentsStyle, type NewDataSource } from '../api/dataSourceApi'
-import { LABEL_PRESETS, matchingPreset, presetFields } from '../labelPresets'
+import { LABEL_PRESETS, matchingPreset, presetFields, suggestedDescription } from '../labelPresets'
 
 const props = defineProps<{
   /** Saves the source and resolves to whether it was saved, so the form knows to clear. */
@@ -14,6 +14,7 @@ const blankSource = () => ({
   fieldPath: '',
   topLabel: '',
   bottomLabel: '',
+  description: '',
   currency: '',
   cents: 'TRIM' as CentsStyle,
 })
@@ -34,11 +35,18 @@ const preset = computed({
 
 const topLabelHint = computed(() => matchingPreset(form)?.topLabelHint ?? 'Top, e.g. MOCK')
 
+// A preset's suggested description follows the symbol, until the description is changed by hand.
+const suggestion = computed(() => suggestedDescription(form))
+watch(suggestion, (next, previous) => {
+  if (form.description === previous) form.description = next
+})
+
 async function submit() {
   const saved = await props.save({
     ...form,
     topLabel: form.topLabel || null,
     bottomLabel: form.bottomLabel || null,
+    description: form.description.trim() || null,
     currency: form.currency || null,
   })
   if (saved) Object.assign(form, blankSource())
@@ -70,6 +78,14 @@ async function submit() {
       />
       <input v-model="form.bottomLabel" name="bottomLabel" maxlength="4" placeholder="Bottom, e.g. USD" aria-label="Bottom label" />
       <input v-model="form.currency" name="currency" maxlength="1" placeholder="Currency, e.g. $" aria-label="Currency" />
+      <input
+        v-model="form.description"
+        class="description"
+        name="description"
+        maxlength="100"
+        placeholder="Description, small along the top, e.g. MOCK Share Price"
+        aria-label="Description"
+      />
     </fieldset>
     <label class="cents">
       Cents
@@ -100,6 +116,10 @@ async function submit() {
 .labels input {
   flex: 1;
   min-width: 0;
+}
+
+.labels .description {
+  flex-basis: 100%;
 }
 
 .preset {
