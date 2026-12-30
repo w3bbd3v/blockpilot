@@ -31,12 +31,6 @@ class DisplayTextTest {
     }
 
     @Test
-    void isSupported_checksCharactersWithoutRequiringText() {
-        assertThat(DisplayText.isSupported("$")).isTrue();
-        assertThat(DisplayText.isSupported("/")).isFalse();
-    }
-
-    @Test
     void cells_drawAPeriodInTheCellBeforeIt() {
         assertThat(new DisplayText("A pear").cells()).isEqualTo(6);
         assertThat(new DisplayText("$157.05").cells()).isEqualTo(6);

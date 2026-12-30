@@ -3,7 +3,7 @@ package com.blockpilot.server.blockclock;
 public record SetColor(String rgbHex) implements BlockClockCommand<Void> {
 
     public SetColor {
-        if (rgbHex == null || !DisplayText.isSupported(rgbHex)) {
+        if (rgbHex == null || !UrlSafeText.isSafe(rgbHex)) {
             throw new IllegalArgumentException("Unsupported color: " + rgbHex);
         }
     }

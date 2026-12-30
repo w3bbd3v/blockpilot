@@ -4,6 +4,7 @@ import com.blockpilot.server.blockclock.BlockClockAction;
 import com.blockpilot.server.blockclock.Decoration;
 import com.blockpilot.server.blockclock.DisplayText;
 import com.blockpilot.server.blockclock.ShowText;
+import com.blockpilot.server.blockclock.UrlSafeText;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -22,7 +23,7 @@ public record DisplayFormat(Decoration decoration, String currency, CentsStyle c
         decoration = decoration == null ? Decoration.NONE : decoration;
         cents = cents == null ? CentsStyle.TRIM : cents;
         currency = currency == null || currency.isBlank() ? null : currency.trim();
-        if (currency != null && (currency.length() != CURRENCY_LENGTH || !DisplayText.isSupported(currency))) {
+        if (currency != null && (currency.length() != CURRENCY_LENGTH || !UrlSafeText.isSafe(currency))) {
             throw new InvalidDataSourceException("Currency must be a single character such as $");
         }
         // Small cents are drawn after the text, over the whole last cell, which wipes the note out.
