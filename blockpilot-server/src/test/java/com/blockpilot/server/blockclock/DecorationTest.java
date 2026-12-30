@@ -18,7 +18,7 @@ class DecorationTest {
 
     @Test
     void pair_takesTheFirstCell() {
-        var decoration = new Decoration("MOCK", "SHR");
+        var decoration = Decoration.pair("MOCK", "SHR");
 
         assertThat(decoration.freeCells()).isEqualTo(6);
         assertThat(decoration.queryString()).isEqualTo("?pair=MOCK/SHR");
@@ -27,18 +27,18 @@ class DecorationTest {
 
     @Test
     void topLabelAlone_showsASingleCode() {
-        assertThat(new Decoration("MOCK", null).queryString()).isEqualTo("?pair=MOCK");
+        assertThat(Decoration.pair("MOCK", null).queryString()).isEqualTo("?pair=MOCK");
     }
 
     @Test
     void labelsAreTrimmedAndUpperCasedAndBlanksIgnored() {
-        assertThat(new Decoration(" mock ", "shr")).isEqualTo(new Decoration("MOCK", "SHR"));
-        assertThat(new Decoration(" ", "")).isEqualTo(Decoration.NONE);
+        assertThat(Decoration.pair(" mock ", "shr")).isEqualTo(Decoration.pair("MOCK", "SHR"));
+        assertThat(Decoration.pair(" ", "")).isEqualTo(Decoration.NONE);
     }
 
     @Test
     void rejectsBottomLabelWithoutTopLabel() {
-        assertThatThrownBy(() -> new Decoration(null, "SHR"))
+        assertThatThrownBy(() -> Decoration.pair(null, "SHR"))
             .isInstanceOf(InvalidDecorationException.class)
             .hasMessageContaining("top label");
     }
@@ -46,12 +46,12 @@ class DecorationTest {
     @ParameterizedTest
     @ValueSource(strings = {"STOCK", "A/B", "A B", "€"})
     void rejectsLabelsTheDeviceCannotDraw(String label) {
-        assertThatThrownBy(() -> new Decoration(label, null)).isInstanceOf(InvalidDecorationException.class);
+        assertThatThrownBy(() -> Decoration.pair(label, null)).isInstanceOf(InvalidDecorationException.class);
     }
 
     @Test
     void description_isSentAsTopLeftTextAndTakesNoCells() {
-        var decoration = new Decoration(null, null, "Market price");
+        var decoration = Decoration.NONE.withDescription("Market price");
 
         assertThat(decoration.queryString()).isEqualTo("?tl=Market+price");
         assertThat(decoration.freeCells()).isEqualTo(7);
@@ -60,27 +60,26 @@ class DecorationTest {
 
     @Test
     void description_followsThePair() {
-        assertThat(new Decoration("MOCK", "SHR", "MOCK Share Price").queryString())
+        assertThat(Decoration.pair("MOCK", "SHR").withDescription("MOCK Share Price").queryString())
             .isEqualTo("?pair=MOCK/SHR&tl=MOCK+Share+Price");
     }
 
     @Test
     void description_encodesCharactersThatWouldChangeTheQuery() {
-        assertThat(new Decoration(null, null, "Up 5% & #1? a/b").queryString())
+        assertThat(Decoration.NONE.withDescription("Up 5% & #1? a/b").queryString())
             .isEqualTo("?tl=Up+5%25+%26+%231%3F+a%2Fb");
     }
 
     @Test
     void description_isTrimmedAndBlankMeansNone() {
-        assertThat(new Decoration(null, null, "  MOCK Share Price ").description()).isEqualTo("MOCK Share Price");
-        assertThat(new Decoration(null, null, " ")).isEqualTo(Decoration.NONE);
-        assertThat(new Decoration("MOCK", "SHR")).isEqualTo(new Decoration("MOCK", "SHR", null));
+        assertThat(Decoration.NONE.withDescription("  MOCK Share Price ").description()).isEqualTo("MOCK Share Price");
+        assertThat(Decoration.NONE.withDescription(" ")).isEqualTo(Decoration.NONE);
     }
 
     @Test
     void description_allowsUpToOneHundredCharacters() {
-        assertThat(new Decoration(null, null, "x".repeat(100)).description()).hasSize(100);
-        assertThatThrownBy(() -> new Decoration(null, null, "x".repeat(101)))
+        assertThat(Decoration.NONE.withDescription("x".repeat(100)).description()).hasSize(100);
+        assertThatThrownBy(() -> Decoration.NONE.withDescription("x".repeat(101)))
             .isInstanceOf(InvalidDecorationException.class)
             .hasMessage("Description must be at most 100 characters");
     }
@@ -88,38 +87,54 @@ class DecorationTest {
     @ParameterizedTest
     @ValueSource(strings = {"café", "Price €", "line\nbreak", "tab\there"})
     void description_rejectsCharactersTheDeviceCannotDraw(String description) {
-        assertThatThrownBy(() -> new Decoration(null, null, description))
+        assertThatThrownBy(() -> Decoration.NONE.withDescription(description))
             .isInstanceOf(InvalidDecorationException.class)
             .hasMessage("Description can only use plain letters, numbers, spaces and symbols");
     }
 
     @Test
     void note_isSentAsBottomRightTextAfterTheDescription() {
-        assertThat(new Decoration(null, null, null, "Close").queryString()).isEqualTo("?br=Close");
-        assertThat(new Decoration("MOCK", "SHR", "MOCK Share Price", "At close").queryString())
+        assertThat(Decoration.NONE.withNote("Close").queryString()).isEqualTo("?br=Close");
+        assertThat(Decoration.pair("MOCK", "SHR").withDescription("MOCK Share Price").withNote("At close").queryString())
             .isEqualTo("?pair=MOCK/SHR&tl=MOCK+Share+Price&br=At+close");
-        assertThat(new Decoration(null, null, null, "5% & up").queryString()).isEqualTo("?br=5%25+%26+up");
+        assertThat(Decoration.NONE.withNote("5% & up").queryString()).isEqualTo("?br=5%25+%26+up");
     }
 
     @Test
     void note_isTrimmedAndBlankMeansNone() {
-        assertThat(new Decoration(null, null, null, " Close ").note()).isEqualTo("Close");
-        assertThat(new Decoration(null, null, null, " ")).isEqualTo(Decoration.NONE);
-        assertThat(new Decoration("MOCK", "SHR", "MOCK Share Price"))
-            .isEqualTo(new Decoration("MOCK", "SHR", "MOCK Share Price", null));
+        assertThat(Decoration.NONE.withNote(" Close ").note()).isEqualTo("Close");
+        assertThat(Decoration.NONE.withNote(" ")).isEqualTo(Decoration.NONE);
+    }
+
+    @Test
+    void withMethods_returnACopyWithOnePartChanged() {
+        var price = Decoration.pair("MOCK", "SHR").withDescription("MOCK Share Price");
+
+        assertThat(price.withNote("Close")).isEqualTo(new Decoration("MOCK", "SHR", "MOCK Share Price", "Close"));
+        assertThat(price.withDescription("MOCK at close")).isEqualTo(new Decoration("MOCK", "SHR", "MOCK at close", null));
+        assertThat(price.withDescription(null)).isEqualTo(Decoration.pair("MOCK", "SHR"));
+        assertThat(price).isEqualTo(new Decoration("MOCK", "SHR", "MOCK Share Price", null));
+    }
+
+    @Test
+    void withMethods_validateLikeTheConstructor() {
+        var price = Decoration.pair("MOCK", "SHR");
+
+        assertThatThrownBy(() -> price.withNote("x".repeat(17))).isInstanceOf(InvalidDecorationException.class);
+        assertThatThrownBy(() -> price.withDescription("Café")).isInstanceOf(InvalidDecorationException.class);
     }
 
     @Test
     void note_fitsOneCell() {
-        assertThat(new Decoration(null, null, null, "x".repeat(16)).note()).hasSize(16);
-        assertThatThrownBy(() -> new Decoration(null, null, null, "x".repeat(17)))
+        assertThat(Decoration.NONE.withNote("x".repeat(16)).note()).hasSize(16);
+        assertThatThrownBy(() -> Decoration.NONE.withNote("x".repeat(17)))
             .isInstanceOf(InvalidDecorationException.class)
             .hasMessage("Note must be at most 16 characters");
     }
 
     @Test
     void note_rejectsCharactersTheDeviceCannotDraw() {
-        assertThatThrownBy(() -> new Decoration(null, null, null, "Clôture"))
+        assertThatThrownBy(() -> Decoration.NONE.withNote("Clôture"))
             .isInstanceOf(InvalidDecorationException.class)
             .hasMessage("Note can only use plain letters, numbers, spaces and symbols");
     }

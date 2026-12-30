@@ -11,6 +11,10 @@ import java.util.regex.Pattern;
  * What's drawn around the text: a label pair in place of the leftmost digit (top over bottom), which
  * leaves one fewer cell for the value, and tiny type that takes no cells: a description along the
  * top left, wrapping between words about 16 characters a cell, and a short note at the bottom right.
+ * <p>
+ * Build one from {@link #NONE} or {@link #pair}, then add tiny text with {@link #withDescription} and
+ * {@link #withNote}: {@code Decoration.pair("MOCK", "SHR").withDescription("MOCK Share Price")}.
+ * Blank parts count as absent, so values straight from a request can be passed as they are.
  */
 public record Decoration(String pairTop, String pairBottom, String description, String note) {
 
@@ -36,12 +40,17 @@ public record Decoration(String pairTop, String pairBottom, String description, 
         requireTinyText(note, "Note", MAX_NOTE);
     }
 
-    public Decoration(String pairTop, String pairBottom) {
-        this(pairTop, pairBottom, null, null);
+    /** A label pair, top over bottom; the bottom label is optional. */
+    public static Decoration pair(String top, String bottom) {
+        return new Decoration(top, bottom, null, null);
     }
 
-    public Decoration(String pairTop, String pairBottom, String description) {
-        this(pairTop, pairBottom, description, null);
+    public Decoration withDescription(String description) {
+        return new Decoration(pairTop, pairBottom, description, note);
+    }
+
+    public Decoration withNote(String note) {
+        return new Decoration(pairTop, pairBottom, description, note);
     }
 
     boolean hasPair() {

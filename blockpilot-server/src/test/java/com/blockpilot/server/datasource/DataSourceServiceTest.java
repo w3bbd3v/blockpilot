@@ -63,7 +63,7 @@ class DataSourceServiceTest {
         DataSource result = service.create(new CreateDataSourceRequest("Mock", "https://api.example.com", "c",
             "MOCK", "SHR", " MOCK Share Price ", " Close ", "$", CentsStyle.ALWAYS));
 
-        assertThat(result.format().decoration()).isEqualTo(new Decoration("MOCK", "SHR", "MOCK Share Price", "Close"));
+        assertThat(result.format().decoration()).isEqualTo(Decoration.pair("MOCK", "SHR").withDescription("MOCK Share Price").withNote("Close"));
     }
 
     @Test
@@ -87,12 +87,12 @@ class DataSourceServiceTest {
 
     @Test
     void fetchAndDisplay_sendsTheDescriptionWithTheValue() {
-        var format = new DisplayFormat(new Decoration("MOCK", "SHR", "MOCK Share Price"), "$", CentsStyle.ALWAYS);
+        var format = new DisplayFormat(Decoration.pair("MOCK", "SHR").withDescription("MOCK Share Price"), "$", CentsStyle.ALWAYS);
         DataSource source = given(source(format), "157.05");
 
         service.fetchAndDisplay(source.id());
 
-        verify(blockClockClient).execute(new ShowText(new DisplayText("$157.05"), new Decoration("MOCK", "SHR", "MOCK Share Price")));
+        verify(blockClockClient).execute(new ShowText(new DisplayText("$157.05"), Decoration.pair("MOCK", "SHR").withDescription("MOCK Share Price")));
     }
 
     @Test
@@ -140,7 +140,7 @@ class DataSourceServiceTest {
 
         service.fetchAndDisplay(source.id());
 
-        verify(blockClockClient).execute(new ShowText(new DisplayText("$157.05"), new Decoration("MOCK", "USD")));
+        verify(blockClockClient).execute(new ShowText(new DisplayText("$157.05"), Decoration.pair("MOCK", "USD")));
     }
 
     @Test
@@ -159,7 +159,7 @@ class DataSourceServiceTest {
         service.fetchAndDisplay(source.id());
 
         var order = inOrder(blockClockClient);
-        order.verify(blockClockClient).execute(new ShowText(new DisplayText("$1557"), new Decoration("MOCK", "USD")));
+        order.verify(blockClockClient).execute(new ShowText(new DisplayText("$1557"), Decoration.pair("MOCK", "USD")));
         order.verify(blockClockClient).execute(new ShowOverUnder(new OverUnderText(new CellPosition(6), ".90", "")));
     }
 
