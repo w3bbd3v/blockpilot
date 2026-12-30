@@ -1,0 +1,51 @@
+import { describe, it, expect } from 'vitest'
+import { mount } from '@vue/test-utils'
+import TinyTextFields from './TinyTextFields.vue'
+
+function mountFields(props: Record<string, unknown> = {}) {
+  return mount(TinyTextFields, {
+    props: {
+      description: '', 'onUpdate:description': (value: string) => wrapper.setProps({ description: value }),
+      note: '', 'onUpdate:note': (value: string) => wrapper.setProps({ note: value }),
+      ...props,
+    },
+  })
+}
+let wrapper: ReturnType<typeof mountFields>
+
+const input = (name: string) => wrapper.find(`input[name="${name}"]`).element as HTMLInputElement
+
+describe('TinyTextFields', () => {
+  it('limits the description and note to what the clock takes', () => {
+    wrapper = mountFields()
+
+    expect(input('description').maxLength).toBe(100)
+    expect(input('note').maxLength).toBe(16)
+  })
+
+  it('binds both fields both ways', async () => {
+    wrapper = mountFields({ description: 'MOCK Share Price', note: 'Close' })
+    expect(input('description').value).toBe('MOCK Share Price')
+    expect(input('note').value).toBe('Close')
+
+    await wrapper.find('input[name="note"]').setValue('At close')
+
+    expect(wrapper.emitted('update:note')).toEqual([['At close']])
+    expect(wrapper.props('note')).toBe('At close')
+  })
+
+  it('turns the note off and says why when a reason is given', () => {
+    wrapper = mountFields({ noteDisabledReason: 'No note with small cents: they use the same cell' })
+
+    expect(input('note').disabled).toBe(true)
+    expect(input('note').placeholder).toBe('No note with small cents: they use the same cell')
+    expect(input('description').disabled).toBe(false)
+  })
+
+  it('leaves the note on, with an example, when there is no reason', () => {
+    wrapper = mountFields()
+
+    expect(input('note').disabled).toBe(false)
+    expect(input('note').placeholder).toBe('Note (optional), small at the bottom right, e.g. Close')
+  })
+})

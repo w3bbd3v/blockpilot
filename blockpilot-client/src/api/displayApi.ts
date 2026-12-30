@@ -14,7 +14,7 @@ export async function flashLights(): Promise<boolean> {
 }
 
 /** The description and note, if any, are drawn in tiny type at the clock's top left and bottom right. */
-export async function showText(text: string, description?: string, note?: string): Promise<void> {
+export async function showText(text: string, description?: string | null, note?: string | null): Promise<void> {
   const body = { text, description: description || undefined, note: note || undefined }
   await ensureOk(await postJson('/api/display/text', body), 'Failed to show text')
 }
