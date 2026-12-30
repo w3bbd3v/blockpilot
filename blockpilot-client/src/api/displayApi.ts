@@ -34,6 +34,8 @@ export interface BlockClockStatus {
   menuActive: boolean
   /** The clock's own data tags, in its programmed sequence, such as "cm.markets.price". */
   tags: string[]
+  /** The tiny text along the top left (the device's tl_text), or null. */
+  description: string | null
 }
 
 export async function getStatus(): Promise<BlockClockStatus> {

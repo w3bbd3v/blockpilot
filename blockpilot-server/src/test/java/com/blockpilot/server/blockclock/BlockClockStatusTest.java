@@ -22,7 +22,7 @@ class BlockClockStatusTest {
         assertThat(BlockClockStatus.fromJson(MARKET_PRICE)).isEqualTo(new BlockClockStatus(
             "1.2.3", "cm.markets.price", "Market price of Bitcoin",
             List.of("/BTC/USD", "$", "4", "8", "1", "9", "0"), false, false,
-            List.of("cm.markets.price", "coinbase.ETH-USD.spot")));
+            List.of("cm.markets.price", "coinbase.ETH-USD.spot"), "Market price of Bitcoin"));
     }
 
     @Test
@@ -36,7 +36,7 @@ class BlockClockStatusTest {
 
         assertThat(BlockClockStatus.fromJson(sentText)).isEqualTo(new BlockClockStatus(
             "1.2.3", "static.api", null, List.of("H", "i", " ", "P", "h", "i", "l"), false, false,
-            List.of("cm.markets.price", "coinbase.ETH-USD.spot")));
+            List.of("cm.markets.price", "coinbase.ETH-USD.spot"), null));
     }
 
     @Test
@@ -53,7 +53,7 @@ class BlockClockStatusTest {
     @Test
     void treatsMissingAndNullFieldsAsUnknown() {
         assertThat(BlockClockStatus.fromJson("{\"showing\": null, \"rendered\": {\"contents\": [\"7.\", null]}}"))
-            .isEqualTo(new BlockClockStatus(null, null, null, List.of("7.", ""), false, false, List.of()));
+            .isEqualTo(new BlockClockStatus(null, null, null, List.of("7.", ""), false, false, List.of(), null));
     }
 
     @Test
@@ -70,6 +70,17 @@ class BlockClockStatusTest {
         var status = BlockClockStatus.fromJson("{\"tags\": [\"cm.markets.price\", \"coinbase.ETH-USD.spot\", 7]}");
 
         assertThat(status.tags()).containsExactly("cm.markets.price", "coinbase.ETH-USD.spot");
+    }
+
+    @Test
+    void readsTheDescriptionSentWithText() {
+        var status = BlockClockStatus.fromJson("""
+            {"showing": "static.api", "rendered": {"tl_text": "MOCK Share Price", "label": null,
+             "contents": ["/MOCK/SHR", "1", "5", "7.", "4", "3", " "], "br_text": null}}
+            """);
+
+        assertThat(status.description()).isEqualTo("MOCK Share Price");
+        assertThat(status.label()).isNull();
     }
 
     @Test

@@ -91,7 +91,7 @@ class FirmwareCheckerTest {
 
     private void clockReports(String version) {
         when(blockClockClient.execute(new GetStatus()))
-            .thenReturn(new BlockClockStatus(version, "static.api", null, List.of(), false, false, List.of()));
+            .thenReturn(new BlockClockStatus(version, "static.api", null, List.of(), false, false, List.of(), null));
     }
 
     private void coinkitePublishes(String signatures) {

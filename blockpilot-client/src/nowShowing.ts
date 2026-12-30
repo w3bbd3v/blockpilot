@@ -30,6 +30,32 @@ export function parseCell(cell: string): Cell {
   return { kind: 'character', text: cell }
 }
 
+/** How many characters of the tiny top-left text the BlockClock fits over one cell. */
+export const DESCRIPTION_CHARS_PER_CELL = 16
+
+/**
+ * Splits the description the way the BlockClock draws it: one line over each cell, left to right,
+ * breaking between words (a word too long for a cell is cut). "Coinbase ETH-USD Spot" becomes
+ * "Coinbase ETH-USD" over the first cell and "Spot" over the second. Lines past the last cell are dropped.
+ */
+export function wrapDescription(description: string | null, perCell = DESCRIPTION_CHARS_PER_CELL): string[] {
+  const lines: string[] = []
+  let line = ''
+  for (const word of (description ?? '').trim().split(/\s+/).filter(Boolean)) {
+    for (let rest = word; rest; rest = rest.slice(perCell)) {
+      const piece = rest.slice(0, perCell)
+      if (!line) line = piece
+      else if (line.length + 1 + piece.length <= perCell) line += ` ${piece}`
+      else {
+        lines.push(line)
+        line = piece
+      }
+    }
+  }
+  if (line) lines.push(line)
+  return lines.slice(0, DISPLAY_CELLS)
+}
+
 /** Always seven cells, so a short reply still lines up with the clock. */
 export function parseCells(cells: string[]): Cell[] {
   return Array.from({ length: DISPLAY_CELLS }, (_, i) => parseCell(cells[i] ?? ''))

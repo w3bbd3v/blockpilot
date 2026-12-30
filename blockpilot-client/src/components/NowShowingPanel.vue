@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useDisplayStatus } from '../displayStatus'
-import { describeShowing, parseCells } from '../nowShowing'
+import { describeShowing, parseCells, wrapDescription } from '../nowShowing'
 
 const { status, message, working, refresh } = useDisplayStatus()
 
 const cells = computed(() => parseCells(status.value?.cells ?? []))
 const caption = computed(() => (status.value ? describeShowing(status.value) : ''))
+const descriptionLines = computed(() => wrapDescription(status.value?.description ?? null))
+const label = computed(() => [caption.value, status.value?.description].filter(Boolean).join(' · '))
 
 onMounted(refresh)
 </script>
@@ -15,8 +17,9 @@ onMounted(refresh)
   <section class="now-showing-section">
     <h2>Now Showing</h2>
 
-    <div class="cells" role="img" :aria-label="caption ? `BlockClock: ${caption}` : 'BlockClock'">
+    <div class="cells" role="img" :aria-label="label ? `BlockClock: ${label}` : 'BlockClock'" :title="status?.description ?? undefined">
       <div v-for="(cell, i) in cells" :key="i" class="cell" :class="[cell.kind, { 'over-only': cell.kind === 'pair' && !cell.under }]">
+        <span v-if="descriptionLines[i]" class="description-line">{{ descriptionLines[i] }}</span>
         <template v-if="cell.kind === 'pair'">
           <span class="over">{{ cell.over }}</span>
           <span v-if="cell.over && cell.under" class="line" />
@@ -50,6 +53,9 @@ onMounted(refresh)
 }
 
 .cell {
+  box-sizing: border-box;
+  position: relative;
+  container-type: inline-size;
   /* The same shape as the pictures in assets/blockclock-images (216 x 400), so none are cropped. */
   aspect-ratio: 216 / 400;
   display: flex;
@@ -112,5 +118,20 @@ onMounted(refresh)
 .caption {
   font-size: 0.875rem;
   color: #555;
+}
+
+/* The clock's tiny top-left text: one line over each cell, sized so 16 characters span the cell. */
+.description-line {
+  position: absolute;
+  top: 2%;
+  left: 0;
+  right: 0;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 9.5cqw;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  color: #f4f4f4;
 }
 </style>
