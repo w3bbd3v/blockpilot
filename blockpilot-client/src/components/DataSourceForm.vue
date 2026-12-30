@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { reactive, computed, ref, nextTick } from 'vue'
 import { CENTS_STYLES, type CentsStyle, type NewDataSource } from '../api/dataSourceApi'
+import { LABEL_PRESETS, matchingPreset, presetFields } from '../labelPresets'
 
 const props = defineProps<{
   /** Saves the source and resolves to whether it was saved, so the form knows to clear. */
@@ -18,6 +19,20 @@ const blankSource = () => ({
 })
 
 const form = reactive(blankSource())
+const topLabelInput = ref<HTMLInputElement | null>(null)
+
+const NO_PRESET = ''
+
+const preset = computed({
+  get: () => matchingPreset(form)?.id ?? NO_PRESET,
+  set: (id: string) => {
+    const chosen = LABEL_PRESETS.find((option) => option.id === id)
+    Object.assign(form, presetFields(chosen))
+    if (chosen && !form.topLabel) nextTick(() => topLabelInput.value?.focus())
+  },
+})
+
+const topLabelHint = computed(() => matchingPreset(form)?.topLabelHint ?? 'Top, e.g. MOCK')
 
 async function submit() {
   const saved = await props.save({
@@ -37,7 +52,22 @@ async function submit() {
     <input v-model="form.fieldPath" name="fieldPath" placeholder="Field path" required />
     <fieldset class="labels">
       <legend>Clock labels (optional)</legend>
-      <input v-model="form.topLabel" name="topLabel" maxlength="4" placeholder="Top, e.g. MOCK" aria-label="Top label" />
+      <label class="preset">
+        Preset
+        <select v-model="preset" name="preset">
+          <option :value="NO_PRESET">None</option>
+          <option v-for="option in LABEL_PRESETS" :key="option.id" :value="option.id">{{ option.name }}</option>
+        </select>
+      </label>
+      <input
+        ref="topLabelInput"
+        v-model="form.topLabel"
+        name="topLabel"
+        maxlength="4"
+        :placeholder="topLabelHint"
+        aria-label="Top label"
+        :required="!!form.bottomLabel"
+      />
       <input v-model="form.bottomLabel" name="bottomLabel" maxlength="4" placeholder="Bottom, e.g. USD" aria-label="Bottom label" />
       <input v-model="form.currency" name="currency" maxlength="1" placeholder="Currency, e.g. $" aria-label="Currency" />
     </fieldset>
@@ -61,6 +91,7 @@ async function submit() {
 
 .labels {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   border: 1px solid #ccc;
   padding: 0.5rem;
@@ -69,6 +100,13 @@ async function submit() {
 .labels input {
   flex: 1;
   min-width: 0;
+}
+
+.preset {
+  display: flex;
+  flex-basis: 100%;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 .labels input[name="topLabel"],
