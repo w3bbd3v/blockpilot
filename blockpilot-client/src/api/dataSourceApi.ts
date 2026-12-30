@@ -19,6 +19,8 @@ export interface DataSourceFormat {
   bottomLabel?: string | null
   /** Tiny text along the top left of the clock, such as "MOCK Share Price". */
   description?: string | null
+  /** Tiny text at the bottom right of the clock, such as "Close". */
+  note?: string | null
   currency?: string | null
   cents?: CentsStyle
 }

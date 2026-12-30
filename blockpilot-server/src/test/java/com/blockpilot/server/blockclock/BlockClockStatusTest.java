@@ -22,7 +22,7 @@ class BlockClockStatusTest {
         assertThat(BlockClockStatus.fromJson(MARKET_PRICE)).isEqualTo(new BlockClockStatus(
             "1.2.3", "cm.markets.price", "Market price of Bitcoin",
             List.of("/BTC/USD", "$", "4", "8", "1", "9", "0"), false, false,
-            List.of("cm.markets.price", "coinbase.ETH-USD.spot"), "Market price of Bitcoin"));
+            List.of("cm.markets.price", "coinbase.ETH-USD.spot"), "Market price of Bitcoin", null));
     }
 
     @Test
@@ -36,7 +36,7 @@ class BlockClockStatusTest {
 
         assertThat(BlockClockStatus.fromJson(sentText)).isEqualTo(new BlockClockStatus(
             "1.2.3", "static.api", null, List.of("H", "i", " ", "P", "h", "i", "l"), false, false,
-            List.of("cm.markets.price", "coinbase.ETH-USD.spot"), null));
+            List.of("cm.markets.price", "coinbase.ETH-USD.spot"), null, null));
     }
 
     @Test
@@ -53,7 +53,7 @@ class BlockClockStatusTest {
     @Test
     void treatsMissingAndNullFieldsAsUnknown() {
         assertThat(BlockClockStatus.fromJson("{\"showing\": null, \"rendered\": {\"contents\": [\"7.\", null]}}"))
-            .isEqualTo(new BlockClockStatus(null, null, null, List.of("7.", ""), false, false, List.of(), null));
+            .isEqualTo(new BlockClockStatus(null, null, null, List.of("7.", ""), false, false, List.of(), null, null));
     }
 
     @Test
@@ -81,6 +81,19 @@ class BlockClockStatusTest {
 
         assertThat(status.description()).isEqualTo("MOCK Share Price");
         assertThat(status.label()).isNull();
+    }
+
+    @Test
+    void readsTheNoteSentWithText() {
+        var status = BlockClockStatus.fromJson("""
+            {"rendered": {"number": null, "pair": null, "omit_line": false,
+             "tl_text": "MOCK Share Price on a much longer line", "label": null,
+             "contents": ["/MOCK/SHR", "1", "5", "7.", "4", "3", " "], "string": null, "br_text": "Close",
+             "is_error": false, "tag": "static.api"}, "status": "Worked"}
+            """);
+
+        assertThat(status.note()).isEqualTo("Close");
+        assertThat(status.description()).isEqualTo("MOCK Share Price on a much longer line");
     }
 
     @Test

@@ -2,13 +2,18 @@
 import { computed, onMounted } from 'vue'
 import { useDisplayStatus } from '../displayStatus'
 import { describeShowing, parseCells, wrapDescription } from '../nowShowing'
+import { DISPLAY_CELLS } from '../displayCells'
 
 const { status, message, working, refresh } = useDisplayStatus()
 
 const cells = computed(() => parseCells(status.value?.cells ?? []))
 const caption = computed(() => (status.value ? describeShowing(status.value) : ''))
 const descriptionLines = computed(() => wrapDescription(status.value?.description ?? null))
-const label = computed(() => [caption.value, status.value?.description].filter(Boolean).join(' · '))
+const lastCell = DISPLAY_CELLS - 1
+// Over/under text (small cents) redraws the last cell and wipes the note out, though status still reports it.
+const note = computed(() => (cells.value[lastCell]?.kind === 'pair' ? null : status.value?.note))
+const tinyText = computed(() => [status.value?.description, note.value].filter(Boolean).join(' · '))
+const label = computed(() => [caption.value, tinyText.value].filter(Boolean).join(' · '))
 
 onMounted(refresh)
 </script>
@@ -17,9 +22,10 @@ onMounted(refresh)
   <section class="now-showing-section">
     <h2>Now Showing</h2>
 
-    <div class="cells" role="img" :aria-label="label ? `BlockClock: ${label}` : 'BlockClock'" :title="status?.description ?? undefined">
+    <div class="cells" role="img" :aria-label="label ? `BlockClock: ${label}` : 'BlockClock'" :title="tinyText || undefined">
       <div v-for="(cell, i) in cells" :key="i" class="cell" :class="[cell.kind, { 'over-only': cell.kind === 'pair' && !cell.under }]">
         <span v-if="descriptionLines[i]" class="description-line">{{ descriptionLines[i] }}</span>
+        <span v-if="i === lastCell && note" class="note-line">{{ note }}</span>
         <template v-if="cell.kind === 'pair'">
           <span class="over">{{ cell.over }}</span>
           <span v-if="cell.over && cell.under" class="line" />
@@ -120,10 +126,11 @@ onMounted(refresh)
   color: #555;
 }
 
-/* The clock's tiny top-left text: one line over each cell, sized so 16 characters span the cell. */
-.description-line {
+/* The clock's tiny text, sized so 16 characters span a cell: the description wraps along the top,
+   one line over each cell; the note sits at the bottom of the last cell. */
+.description-line,
+.note-line {
   position: absolute;
-  top: 2%;
   left: 0;
   right: 0;
   font-family: ui-monospace, Menlo, monospace;
@@ -133,5 +140,13 @@ onMounted(refresh)
   white-space: nowrap;
   overflow: hidden;
   color: #f4f4f4;
+}
+
+.description-line {
+  top: 2%;
+}
+
+.note-line {
+  bottom: 2%;
 }
 </style>

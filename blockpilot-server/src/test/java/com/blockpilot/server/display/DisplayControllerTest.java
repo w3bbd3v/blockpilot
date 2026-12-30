@@ -54,21 +54,28 @@ class DisplayControllerTest {
 
     @Test
     void showText_delegatesToClientWithText() {
-        controller.showText(new TextRequest("HODL", null));
+        controller.showText(new TextRequest("HODL", null, null));
 
         verify(blockClockClient).execute(new ShowText(new DisplayText("HODL")));
     }
 
     @Test
     void showText_sendsTheDescriptionAsTopLeftText() {
-        controller.showText(new TextRequest("HODL", "Hold on for dear life"));
+        controller.showText(new TextRequest("HODL", "Hold on for dear life", null));
 
         verify(blockClockClient).execute(new ShowText(new DisplayText("HODL"), new Decoration(null, null, "Hold on for dear life")));
     }
 
     @Test
+    void showText_sendsTheNoteAsBottomRightText() {
+        controller.showText(new TextRequest("HODL", null, "Since 2013"));
+
+        verify(blockClockClient).execute(new ShowText(new DisplayText("HODL"), new Decoration(null, null, null, "Since 2013")));
+    }
+
+    @Test
     void showText_rejectsADescriptionTheClockCannotDraw() {
-        assertThatThrownBy(() -> controller.showText(new TextRequest("HODL", "Café")))
+        assertThatThrownBy(() -> controller.showText(new TextRequest("HODL", "Café", null)))
             .isInstanceOf(InvalidDecorationException.class);
 
         verifyNoInteractions(blockClockClient);
@@ -76,14 +83,14 @@ class DisplayControllerTest {
 
     @Test
     void showText_allowsSpaces() {
-        controller.showText(new TextRequest("A pear", null));
+        controller.showText(new TextRequest("A pear", null, null));
 
         verify(blockClockClient).execute(new ShowText(new DisplayText("A pear")));
     }
 
     @Test
     void showText_rejectsBlankText() {
-        assertThatThrownBy(() -> controller.showText(new TextRequest("  ", null)))
+        assertThatThrownBy(() -> controller.showText(new TextRequest("  ", null, null)))
             .isInstanceOf(InvalidDisplayTextException.class);
 
         verifyNoInteractions(blockClockClient);
@@ -91,7 +98,7 @@ class DisplayControllerTest {
 
     @Test
     void showText_rejectsCharactersTheBlockClockCannotReceive() {
-        assertThatThrownBy(() -> controller.showText(new TextRequest("A/B", null)))
+        assertThatThrownBy(() -> controller.showText(new TextRequest("A/B", null, null)))
             .isInstanceOf(InvalidDisplayTextException.class);
 
         verifyNoInteractions(blockClockClient);
@@ -99,7 +106,7 @@ class DisplayControllerTest {
 
     @Test
     void showText_rejectsMissingText() {
-        assertThatThrownBy(() -> controller.showText(new TextRequest(null, null)))
+        assertThatThrownBy(() -> controller.showText(new TextRequest(null, null, null)))
             .isInstanceOf(InvalidDisplayTextException.class);
 
         verifyNoInteractions(blockClockClient);
@@ -107,7 +114,7 @@ class DisplayControllerTest {
 
     @Test
     void showText_rejectsTextLongerThanTheDisplay() {
-        assertThatThrownBy(() -> controller.showText(new TextRequest("HODL HODL", null)))
+        assertThatThrownBy(() -> controller.showText(new TextRequest("HODL HODL", null, null)))
             .isInstanceOf(InvalidDisplayTextException.class)
             .hasMessage("Text must fit the BlockClock's 7 cells");
 
@@ -155,7 +162,7 @@ class DisplayControllerTest {
 
     @Test
     void status_returnsWhatTheBlockClockIsShowing() {
-        var status = new BlockClockStatus("1.2.3", null, null, List.of("/MOCK/USD", "$", "1", "5", "7.", "0", "5"), false, false, List.of(), null);
+        var status = new BlockClockStatus("1.2.3", null, null, List.of("/MOCK/USD", "$", "1", "5", "7.", "0", "5"), false, false, List.of(), null, null);
         when(blockClockClient.execute(new GetStatus())).thenReturn(status);
 
         assertThat(controller.status()).isEqualTo(status);
@@ -194,6 +201,6 @@ class DisplayControllerTest {
 
     private void listTags(String... tags) {
         when(blockClockClient.execute(new GetStatus()))
-            .thenReturn(new BlockClockStatus("1.2.3", tags[0], null, List.of(), false, false, List.of(tags), null));
+            .thenReturn(new BlockClockStatus("1.2.3", tags[0], null, List.of(), false, false, List.of(tags), null, null));
     }
 }

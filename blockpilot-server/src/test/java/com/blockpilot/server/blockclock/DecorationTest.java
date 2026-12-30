@@ -92,4 +92,35 @@ class DecorationTest {
             .isInstanceOf(InvalidDecorationException.class)
             .hasMessage("Description can only use plain letters, numbers, spaces and symbols");
     }
+
+    @Test
+    void note_isSentAsBottomRightTextAfterTheDescription() {
+        assertThat(new Decoration(null, null, null, "Close").queryString()).isEqualTo("?br=Close");
+        assertThat(new Decoration("MOCK", "SHR", "MOCK Share Price", "At close").queryString())
+            .isEqualTo("?pair=MOCK/SHR&tl=MOCK+Share+Price&br=At+close");
+        assertThat(new Decoration(null, null, null, "5% & up").queryString()).isEqualTo("?br=5%25+%26+up");
+    }
+
+    @Test
+    void note_isTrimmedAndBlankMeansNone() {
+        assertThat(new Decoration(null, null, null, " Close ").note()).isEqualTo("Close");
+        assertThat(new Decoration(null, null, null, " ")).isEqualTo(Decoration.NONE);
+        assertThat(new Decoration("MOCK", "SHR", "MOCK Share Price"))
+            .isEqualTo(new Decoration("MOCK", "SHR", "MOCK Share Price", null));
+    }
+
+    @Test
+    void note_fitsOneCell() {
+        assertThat(new Decoration(null, null, null, "x".repeat(16)).note()).hasSize(16);
+        assertThatThrownBy(() -> new Decoration(null, null, null, "x".repeat(17)))
+            .isInstanceOf(InvalidDecorationException.class)
+            .hasMessage("Note must be at most 16 characters");
+    }
+
+    @Test
+    void note_rejectsCharactersTheDeviceCannotDraw() {
+        assertThatThrownBy(() -> new Decoration(null, null, null, "Clôture"))
+            .isInstanceOf(InvalidDecorationException.class)
+            .hasMessage("Note can only use plain letters, numbers, spaces and symbols");
+    }
 }

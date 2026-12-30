@@ -54,7 +54,7 @@ public class DisplayController {
     @PostMapping("/text")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void showText(@RequestBody TextRequest request) {
-        blockClockClient.execute(new ShowText(new DisplayText(request.text()), new Decoration(null, null, request.description())));
+        blockClockClient.execute(new ShowText(new DisplayText(request.text()), new Decoration(null, null, request.description(), request.note())));
     }
 
     @PostMapping("/image")
