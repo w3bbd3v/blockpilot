@@ -61,6 +61,15 @@ export function parseCells(cells: string[]): Cell[] {
   return Array.from({ length: DISPLAY_CELLS }, (_, i) => parseCell(cells[i] ?? ''))
 }
 
+/**
+ * The note as the clock actually shows it. Over/under text in the last cell, such as small cents,
+ * redraws that cell and wipes the note out, yet /api/status still reports the note, so it's dropped here.
+ */
+export function visibleNote(status: BlockClockStatus): string | null {
+  const lastCell = parseCell(status.cells[DISPLAY_CELLS - 1] ?? '')
+  return lastCell.kind === 'pair' ? null : status.note
+}
+
 export function describeShowing(status: BlockClockStatus): string {
   if (status.menuActive) return "The BlockClock's menu is open"
   const what = status.showing === SENT_FROM_API ? 'Sent from BlockPilot' : (status.label ?? status.showing)
