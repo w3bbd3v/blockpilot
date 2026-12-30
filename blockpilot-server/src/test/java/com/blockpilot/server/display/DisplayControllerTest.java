@@ -27,9 +27,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -153,17 +151,6 @@ class DisplayControllerTest {
         controller.pickTag(new PickRequest("coinbase.ETH-USD.spot"));
 
         verify(blockClockClient).execute(new PickTag(new DataTag("coinbase.ETH-USD.spot")));
-    }
-
-    @Test
-    void pickTag_refusesATagTheClockDoesNotList() {
-        listTags("cm.markets.price");
-
-        assertThatThrownBy(() -> controller.pickTag(new PickRequest("coinbase.ETH-USD.spot")))
-            .isInstanceOf(InvalidDataTagException.class)
-            .hasMessage("The BlockClock doesn't list the data tag coinbase.ETH-USD.spot");
-
-        verify(blockClockClient, never()).execute(any(PickTag.class));
     }
 
     @Test

@@ -10,9 +10,8 @@ import com.blockpilot.server.blockclock.FlashLights;
 import com.blockpilot.server.blockclock.FlashResult;
 import com.blockpilot.server.blockclock.GetStatus;
 import com.blockpilot.server.blockclock.ImagePlacement;
-import com.blockpilot.server.blockclock.InvalidDataTagException;
 import com.blockpilot.server.blockclock.PickNext;
-import com.blockpilot.server.blockclock.PickTag;
+import com.blockpilot.server.blockclock.PickListedTag;
 import com.blockpilot.server.blockclock.Redraw;
 import com.blockpilot.server.blockclock.SetColor;
 import com.blockpilot.server.blockclock.ShowImage;
@@ -65,15 +64,10 @@ public class DisplayController {
         blockClockClient.execute(new ShowImage(placement));
     }
 
-    /** Only tags the clock lists: an unknown one blanks the display and still uses up the minute. */
     @PostMapping("/pick")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void pickTag(@RequestBody PickRequest request) {
-        DataTag tag = new DataTag(request.tag());
-        if (!blockClockClient.execute(new GetStatus()).tags().contains(tag.value())) {
-            throw new InvalidDataTagException("The BlockClock doesn't list the data tag " + tag);
-        }
-        blockClockClient.execute(new PickTag(tag));
+        new PickListedTag(new DataTag(request.tag())).runOn(blockClockClient);
     }
 
     @PostMapping("/pick/next")
