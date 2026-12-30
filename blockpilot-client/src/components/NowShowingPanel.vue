@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useDisplayStatus } from '../displayStatus'
-import { describeShowing, parseCells, visibleNote, wrapDescription } from '../nowShowing'
+import { describeShowing, parseCells, visibleDescriptionLines, visibleNote } from '../nowShowing'
 import { useCapabilities } from '../capabilities'
 
 const { status, message, working, refresh } = useDisplayStatus()
@@ -9,7 +9,7 @@ const { status, message, working, refresh } = useDisplayStatus()
 const capabilities = useCapabilities()
 const cells = computed(() => parseCells(status.value?.cells ?? [], capabilities))
 const caption = computed(() => (status.value ? describeShowing(status.value) : ''))
-const descriptionLines = computed(() => wrapDescription(status.value?.description ?? null, capabilities))
+const descriptionLines = computed(() => (status.value ? visibleDescriptionLines(status.value, capabilities) : []))
 const note = computed(() => (status.value ? visibleNote(status.value, capabilities) : null))
 const lastCell = capabilities.cells - 1
 const tinyText = computed(() => [status.value?.description, note.value].filter(Boolean).join(' · '))

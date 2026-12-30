@@ -160,6 +160,17 @@ describe('Now Showing', () => {
     expect(wrapper.find('.now-showing-section .cells').attributes('title')).toBe('MOCK Share Price')
   })
 
+  it('leaves the description out over images drawn after it, as the clock does', async () => {
+    vi.mocked(displayApi.getStatus).mockResolvedValue({
+      ...marketPrice, description: 'Market price of Bitcoin', cells: ['=bitcoin', '=litecoin', '4', '8', '2', '7', '0'],
+    })
+
+    const wrapper = await mountApp()
+
+    expect(wrapper.find('.now-showing-section .description-line').exists()).toBe(false)
+    expect(wrapper.findAll('.now-showing-section .cell .image-picture')).toHaveLength(2)
+  })
+
   it('draws no description or note when there is none', async () => {
     const wrapper = await mountApp()
 

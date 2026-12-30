@@ -42,12 +42,26 @@ export function parseCells(cells: string[], capabilities: Capabilities): Cell[] 
 }
 
 /**
- * The note as the clock actually shows it. Over/under text in the last cell, such as small cents,
- * redraws that cell and wipes the note out, yet /api/status still reports the note, so it's dropped here.
+ * Whether the clock drew this cell after the text, which wipes out the tiny text in it (the description's
+ * line over the cell, or the note in the last cell) though /api/status still reports it. Images are only
+ * ever drawn after the text. Over/under text is too, except a pair label in the first cell, which comes
+ * with the text and leaves the description alone.
  */
+export function redrawnAfterText(cell: Cell, index: number): boolean {
+  return cell.kind === 'image' || (cell.kind === 'pair' && index > 0)
+}
+
+/** The description's line over each cell as the clock shows it: '' over a cell redrawn after the text. */
+export function visibleDescriptionLines(status: BlockClockStatus, capabilities: Capabilities): string[] {
+  const cells = parseCells(status.cells, capabilities)
+  return wrapDescription(status.description, capabilities)
+    .map((line, i) => (redrawnAfterText(cells[i], i) ? '' : line))
+}
+
+/** The note as the clock shows it: gone once the last cell has been redrawn, by small cents for example. */
 export function visibleNote(status: BlockClockStatus, capabilities: Capabilities): string | null {
-  const lastCell = parseCell(status.cells[capabilities.cells - 1] ?? '', capabilities.images)
-  return lastCell.kind === 'pair' ? null : status.note
+  const last = capabilities.cells - 1
+  return redrawnAfterText(parseCell(status.cells[last] ?? '', capabilities.images), last) ? null : status.note
 }
 
 export function describeShowing(status: BlockClockStatus): string {
