@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
+import { provideCapabilities } from './capabilities'
 import { provideRateLimits } from './rateLimits'
 import { provideDisplayStatus } from './displayStatus'
 import NowShowingPanel from './components/NowShowingPanel.vue'
@@ -9,20 +11,30 @@ import DataSourcesPanel from './components/DataSourcesPanel.vue'
 import ClockDataPanel from './components/ClockDataPanel.vue'
 import AdminPanel from './components/AdminPanel.vue'
 
+// The panels rely on the BlockClock's limits, so they appear once the server has sent them.
+const { capabilities, message, working, load } = provideCapabilities()
 provideRateLimits()
 provideDisplayStatus()
+
+onMounted(load)
 </script>
 
 <template>
   <main>
     <h1>BlockPilot</h1>
-    <NowShowingPanel />
-    <ColorPanel />
-    <TextPanel />
-    <ImagePanel />
-    <DataSourcesPanel />
-    <ClockDataPanel />
-    <AdminPanel />
+    <template v-if="capabilities">
+      <NowShowingPanel />
+      <ColorPanel />
+      <TextPanel />
+      <ImagePanel />
+      <DataSourcesPanel />
+      <ClockDataPanel />
+      <AdminPanel />
+    </template>
+    <section v-else class="loading">
+      <p class="status" role="status">{{ message || 'Loading…' }}</p>
+      <button v-if="message" class="retry" :disabled="working" @click="load">Retry</button>
+    </section>
   </main>
 </template>
 

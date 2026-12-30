@@ -3,6 +3,7 @@ import { reactive, computed, ref, nextTick, watch } from 'vue'
 import { CENTS_STYLES, type CentsStyle, type NewDataSource } from '../api/dataSourceApi'
 import { LABEL_PRESETS, matchingPreset, presetFields, suggestedDescription } from '../labelPresets'
 import { tinyTextOrNull } from '../tinyText'
+import { useCapabilities } from '../capabilities'
 import TinyTextFields from './TinyTextFields.vue'
 
 const props = defineProps<{
@@ -22,6 +23,7 @@ const blankSource = () => ({
   cents: 'TRIM' as CentsStyle,
 })
 
+const { pairLabelMaxLength, currencyLength } = useCapabilities()
 const form = reactive(blankSource())
 const topLabelInput = ref<HTMLInputElement | null>(null)
 
@@ -84,13 +86,13 @@ async function submit() {
         ref="topLabelInput"
         v-model="form.topLabel"
         name="topLabel"
-        maxlength="4"
+        :maxlength="pairLabelMaxLength"
         :placeholder="topLabelHint"
         aria-label="Top label"
         :required="!!form.bottomLabel"
       />
-      <input v-model="form.bottomLabel" name="bottomLabel" maxlength="4" placeholder="Bottom, e.g. USD" aria-label="Bottom label" />
-      <input v-model="form.currency" name="currency" maxlength="1" placeholder="Currency, e.g. $" aria-label="Currency" />
+      <input v-model="form.bottomLabel" name="bottomLabel" :maxlength="pairLabelMaxLength" placeholder="Bottom, e.g. USD" aria-label="Bottom label" />
+      <input v-model="form.currency" name="currency" :maxlength="currencyLength" placeholder="Currency, e.g. $" aria-label="Currency" />
       <TinyTextFields
         v-model:description="form.description"
         v-model:note="form.note"

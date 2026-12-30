@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { showImage } from '../api/displayApi'
-import { BLOCKCLOCK_IMAGES, imageLabel, type BlockClockImageName } from '../blockClockImages'
-import { DISPLAY_CELLS } from '../displayCells'
+import { useCapabilities } from '../capabilities'
 import { useDisplayAction } from '../displayStatus'
 
 // The BlockClock accepts images while text updates are rate limited, so images have no countdown.
 const { message, changeDisplay } = useDisplayAction()
-const cells = Array.from({ length: DISPLAY_CELLS }, (_, position) => position)
+const { cells: cellCount, images } = useCapabilities()
+const cells = Array.from({ length: cellCount }, (_, position) => position)
 const position = ref(0)
-const image = ref<BlockClockImageName>('bitcoin')
+const image = ref(images[0]?.name ?? '')
 
 const cellLabel = (position: number) =>
-  `${position + 1}${position === 0 ? ' (left)' : position === DISPLAY_CELLS - 1 ? ' (right)' : ''}`
+  `${position + 1}${position === 0 ? ' (left)' : position === cellCount - 1 ? ' (right)' : ''}`
+const imageLabel = (name: string) => images.find((option) => option.name === name)?.label ?? name
 
 async function send() {
   const shown = { position: position.value, image: image.value }
@@ -34,7 +35,7 @@ async function send() {
       <label>
         Image
         <select v-model="image" name="image">
-          <option v-for="option in BLOCKCLOCK_IMAGES" :key="option.name" :value="option.name">{{ option.label }}</option>
+          <option v-for="option in images" :key="option.name" :value="option.name">{{ option.label }}</option>
         </select>
       </label>
       <button type="submit">Show</button>

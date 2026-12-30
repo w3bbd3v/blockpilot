@@ -15,12 +15,14 @@ import java.util.Optional;
 public record DisplayFormat(Decoration decoration, String currency, CentsStyle cents) {
 
     public static final DisplayFormat PLAIN = new DisplayFormat(Decoration.NONE, null, CentsStyle.TRIM);
+    /** The currency symbol takes one cell, so it's one character. */
+    public static final int CURRENCY_LENGTH = 1;
 
     public DisplayFormat {
         decoration = decoration == null ? Decoration.NONE : decoration;
         cents = cents == null ? CentsStyle.TRIM : cents;
         currency = currency == null || currency.isBlank() ? null : currency.trim();
-        if (currency != null && (currency.length() != 1 || !DisplayText.isSupported(currency))) {
+        if (currency != null && (currency.length() != CURRENCY_LENGTH || !DisplayText.isSupported(currency))) {
             throw new InvalidDataSourceException("Currency must be a single character such as $");
         }
         // Small cents are drawn after the text, over the whole last cell, which wipes the note out.

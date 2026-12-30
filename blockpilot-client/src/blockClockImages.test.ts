@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { BLOCKCLOCK_IMAGES, imagePicture } from './blockClockImages'
+import { imagePicture } from './blockClockImages'
+import { TEST_CAPABILITIES } from './testCapabilities'
 
 describe('imagePicture', () => {
-  it('has a picture for every built-in image', () => {
-    const missing = BLOCKCLOCK_IMAGES.filter((image) => !imagePicture(image.name)).map((image) => image.name)
+  it('has a picture for every image the server lists', () => {
+    const missing = TEST_CAPABILITIES.images.filter((image) => !imagePicture(image.name)).map((image) => image.name)
     expect(missing).toEqual([])
   })
 

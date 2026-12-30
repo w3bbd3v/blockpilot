@@ -2,15 +2,16 @@
 import { computed, onMounted } from 'vue'
 import { useDisplayStatus } from '../displayStatus'
 import { describeShowing, parseCells, visibleNote, wrapDescription } from '../nowShowing'
-import { DISPLAY_CELLS } from '../displayCells'
+import { useCapabilities } from '../capabilities'
 
 const { status, message, working, refresh } = useDisplayStatus()
 
-const cells = computed(() => parseCells(status.value?.cells ?? []))
+const capabilities = useCapabilities()
+const cells = computed(() => parseCells(status.value?.cells ?? [], capabilities))
 const caption = computed(() => (status.value ? describeShowing(status.value) : ''))
-const descriptionLines = computed(() => wrapDescription(status.value?.description ?? null))
-const note = computed(() => (status.value ? visibleNote(status.value) : null))
-const lastCell = DISPLAY_CELLS - 1
+const descriptionLines = computed(() => wrapDescription(status.value?.description ?? null, capabilities))
+const note = computed(() => (status.value ? visibleNote(status.value, capabilities) : null))
+const lastCell = capabilities.cells - 1
 const tinyText = computed(() => [status.value?.description, note.value].filter(Boolean).join(' · '))
 const label = computed(() => [caption.value, tinyText.value].filter(Boolean).join(' · '))
 
