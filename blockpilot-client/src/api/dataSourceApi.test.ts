@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { listDataSources, createDataSource, displayDataSource, describeFormat } from './dataSourceApi'
 import { BlockClockBusyError, ServerUnreachableError } from './http'
 
-const source = { id: '1', name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd' }
+const source = { id: '1', name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd', display: {} }
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -25,7 +25,7 @@ describe('dataSourceApi', () => {
 
     const newSource = {
       name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd',
-      topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', cents: 'ALWAYS' as const,
+      display: { topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', cents: 'ALWAYS' as const },
     }
 
     await expect(createDataSource(newSource)).resolves.toEqual(source)

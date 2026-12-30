@@ -22,7 +22,7 @@ vi.mock('./api/dataSourceApi', async (importOriginal) => {
 })
 
 const mockSources: dataSourceApi.DataSource[] = [
-  { id: '1', name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd' },
+  { id: '1', name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd', display: {} },
 ]
 
 const marketPrice: displayApi.BlockClockStatus = {
@@ -406,7 +406,7 @@ describe('Data Sources', () => {
   beforeEach(() => {
     vi.mocked(dataSourceApi.listDataSources).mockResolvedValue(mockSources)
     vi.mocked(dataSourceApi.createDataSource).mockResolvedValue(
-      { id: '2', name: 'ETH Price', url: 'http://eth.com', fieldPath: 'ethereum.usd' }
+      { id: '2', name: 'ETH Price', url: 'http://eth.com', fieldPath: 'ethereum.usd', display: {} }
     )
   })
 
@@ -450,7 +450,7 @@ describe('Data Sources', () => {
 
     expect(dataSourceApi.createDataSource).toHaveBeenCalledWith({
       name: 'MOCK Share Price', url: 'https://example.com/quote?symbol=MOCK', fieldPath: 'c',
-      topLabel: 'MOCK', bottomLabel: 'SHR', description: 'MOCK Share Price', note: null, currency: '$', cents: 'SMALL',
+      display: { topLabel: 'MOCK', bottomLabel: 'SHR', description: 'MOCK Share Price', note: null, currency: '$', cents: 'SMALL' },
     })
     expect((wrapper.find('.source-form select[name="preset"]').element as HTMLSelectElement).value).toBe('')
     expect((wrapper.find('.source-form input[name="description"]').element as HTMLInputElement).value).toBe('')
@@ -502,7 +502,7 @@ describe('Data Sources', () => {
     await wrapper.find('.source-form input[name="fieldPath"]').setValue('c')
     await wrapper.find('.source-form').trigger('submit')
     await flushPromises()
-    expect(dataSourceApi.createDataSource).toHaveBeenCalledWith(expect.objectContaining({ cents: 'SMALL', note: null }))
+    expect(dataSourceApi.createDataSource).toHaveBeenCalledWith(expect.objectContaining({ display: expect.objectContaining({ cents: 'SMALL', note: null }) }))
   })
 
   it('shows the preset as None once a preset label is changed by hand', async () => {
@@ -538,7 +538,7 @@ describe('Data Sources', () => {
 
     expect(dataSourceApi.createDataSource).toHaveBeenCalledWith({
       name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd',
-      topLabel: null, bottomLabel: null, description: null, note: null, currency: null, cents: 'TRIM',
+      display: { topLabel: null, bottomLabel: null, description: null, note: null, currency: null, cents: 'TRIM' },
     })
     expect(wrapper.find('.source-list').text()).toContain('ETH Price')
   })
@@ -572,7 +572,7 @@ describe('Data Sources', () => {
 
     expect(dataSourceApi.createDataSource).toHaveBeenCalledWith({
       name: 'Mock', url: 'https://finnhub.io/api/v1/quote?symbol=MOCK', fieldPath: 'c',
-      topLabel: 'MOCK', bottomLabel: 'USD', description: 'MOCK in dollars', note: 'Close', currency: '$', cents: 'ALWAYS',
+      display: { topLabel: 'MOCK', bottomLabel: 'USD', description: 'MOCK in dollars', note: 'Close', currency: '$', cents: 'ALWAYS' },
     })
     expect(wrapper.find('.source-form input[name="description"]').element).toHaveProperty('value', '')
     expect(wrapper.find('.source-form input[name="note"]').element).toHaveProperty('value', '')
@@ -590,7 +590,7 @@ describe('Data Sources', () => {
     await wrapper.find('.source-form').trigger('submit')
     await flushPromises()
 
-    expect(dataSourceApi.createDataSource).toHaveBeenCalledWith(expect.objectContaining({ cents: 'SMALL' }))
+    expect(dataSourceApi.createDataSource).toHaveBeenCalledWith(expect.objectContaining({ display: expect.objectContaining({ cents: 'SMALL' }) }))
   })
 
   it('keeps the entered values when adding a source fails', async () => {
@@ -611,7 +611,7 @@ describe('Data Sources', () => {
 
   it('shows each source\'s clock labels and cents in the list', async () => {
     vi.mocked(dataSourceApi.listDataSources).mockResolvedValue([
-      { id: '3', name: 'Mock', url: 'https://example.com', fieldPath: 'c', topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', cents: 'ALWAYS' },
+      { id: '3', name: 'Mock', url: 'https://example.com', fieldPath: 'c', display: { topLabel: 'MOCK', bottomLabel: 'USD', currency: '$', cents: 'ALWAYS' } },
     ])
 
     const wrapper = await mountApp()
