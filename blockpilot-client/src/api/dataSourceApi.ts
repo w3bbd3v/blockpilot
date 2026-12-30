@@ -13,8 +13,8 @@ export const CENTS_STYLES: readonly { value: CentsStyle, label: string, summary:
   { value: 'SMALL', label: "Small in the last cell, like the clock's own prices", summary: 'small cents' },
 ]
 
-/** How a data source's value is shown on the BlockClock. */
-export interface DataSourceFormat {
+/** How a data source's value is shown on the BlockClock; sent and received as its "display". */
+export interface DisplaySettings {
   topLabel?: string | null
   bottomLabel?: string | null
   /** Tiny text along the top left of the clock, such as "MOCK Share Price". */
@@ -25,11 +25,12 @@ export interface DataSourceFormat {
   cents?: CentsStyle
 }
 
-export interface DataSource extends DataSourceFormat {
+export interface DataSource {
   id: string
   name: string
   url: string
   fieldPath: string
+  display: DisplaySettings
 }
 
 export type NewDataSource = Omit<DataSource, 'id'>
@@ -51,7 +52,7 @@ export async function displayDataSource(id: string): Promise<void> {
 }
 
 /** A one-line summary such as "MOCK/USD $ · small cents". Sources saved without cents use the server's TRIM. */
-export function describeFormat({ topLabel, bottomLabel, currency, cents = 'TRIM' }: DataSourceFormat): string {
+export function describeFormat({ topLabel, bottomLabel, currency, cents = 'TRIM' }: DisplaySettings): string {
   const pair = [topLabel, bottomLabel].filter(Boolean).join('/')
   const labels = [pair, currency].filter(Boolean).join(' ')
   const centsSummary = CENTS_STYLES.find((style) => style.value === cents)!.summary

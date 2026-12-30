@@ -33,7 +33,7 @@ const show = (id: string) => changeDisplay(() => displayDataSource(id), 'Display
       <li v-for="s in sources" :key="s.id">
         <span>
           {{ s.name }}
-          <small class="format-summary">{{ describeFormat(s) }}</small>
+          <small class="format-summary">{{ describeFormat(s.display) }}</small>
         </span>
         <button :disabled="display.busy.value" @click="show(s.id)">Display</button>
       </li>

@@ -50,12 +50,17 @@ watch(suggestion, (next, previous) => {
 
 async function submit() {
   const saved = await props.save({
-    ...form,
-    topLabel: form.topLabel || null,
-    bottomLabel: form.bottomLabel || null,
-    description: tinyTextOrNull(form.description),
-    note: noteBlocked.value ? null : tinyTextOrNull(form.note),
-    currency: form.currency || null,
+    name: form.name,
+    url: form.url,
+    fieldPath: form.fieldPath,
+    display: {
+      topLabel: form.topLabel || null,
+      bottomLabel: form.bottomLabel || null,
+      description: tinyTextOrNull(form.description),
+      note: noteBlocked.value ? null : tinyTextOrNull(form.note),
+      currency: form.currency || null,
+      cents: form.cents,
+    },
   })
   if (saved) Object.assign(form, blankSource())
 }

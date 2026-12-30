@@ -24,8 +24,9 @@ class DataSourceControllerTest {
     }
 
     @Test
-    void create_returnsTheCreatedSourceWithFlatLabels() {
-        var request = new CreateDataSourceRequest("MOCK Share Price", "https://api.example.com", "MOCK.usd", "MOCK", "USD", "MOCK Share Price", "Close", "$", CentsStyle.ALWAYS);
+    void create_returnsTheCreatedSourceWithItsDisplaySettings() {
+        var display = new DisplaySettings("MOCK", "USD", "MOCK Share Price", "Close", "$", CentsStyle.ALWAYS);
+        var request = new CreateDataSourceRequest("MOCK Share Price", "https://api.example.com", "MOCK.usd", display);
         var created = new DataSource(UUID.randomUUID(), "MOCK Share Price", "https://api.example.com", "MOCK.usd",
             new DisplayFormat(Decoration.pair("MOCK", "USD").withDescription("MOCK Share Price").withNote("Close"), "$", CentsStyle.ALWAYS));
         when(service.create(request)).thenReturn(created);
@@ -33,16 +34,16 @@ class DataSourceControllerTest {
         DataSourceResponse response = controller.create(request);
 
         assertThat(response).isEqualTo(new DataSourceResponse(created.id(), "MOCK Share Price", "https://api.example.com",
-            "MOCK.usd", "MOCK", "USD", "MOCK Share Price", "Close", "$", CentsStyle.ALWAYS));
+            "MOCK.usd", display));
     }
 
     @Test
-    void list_returnsEverySourceWithoutLabelsAsNulls() {
+    void list_returnsEverySource_aPlainOneWithEmptyDisplaySettings() {
         var source = new DataSource(UUID.randomUUID(), "MOCK", "https://api.example.com", "price", DisplayFormat.PLAIN);
         when(service.findAll()).thenReturn(List.of(source));
 
         assertThat(controller.list()).containsExactly(new DataSourceResponse(source.id(), "MOCK",
-            "https://api.example.com", "price", null, null, null, null, null, CentsStyle.TRIM));
+            "https://api.example.com", "price", new DisplaySettings(null, null, null, null, null, CentsStyle.TRIM)));
     }
 
     @Test

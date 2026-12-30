@@ -2,8 +2,6 @@ package com.blockpilot.server.datasource;
 
 import com.blockpilot.server.blockclock.BlockClockAction;
 import com.blockpilot.server.blockclock.BlockClockClient;
-import com.blockpilot.server.blockclock.Decoration;
-import com.blockpilot.server.blockclock.InvalidDecorationException;
 import com.blockpilot.server.blockclock.InvalidDisplayTextException;
 import org.springframework.stereotype.Service;
 
@@ -57,17 +55,7 @@ public class DataSourceService {
     }
 
     private static DisplayFormat toDisplayFormat(CreateDataSourceRequest request) {
-        return new DisplayFormat(toDecoration(request), request.currency(), request.cents());
-    }
-
-    private static Decoration toDecoration(CreateDataSourceRequest request) {
-        try {
-            return Decoration.pair(request.topLabel(), request.bottomLabel())
-                .withDescription(request.description())
-                .withNote(request.note());
-        } catch (InvalidDecorationException e) {
-            throw new InvalidDataSourceException(e.getMessage(), e);
-        }
+        return request.display() == null ? DisplayFormat.PLAIN : request.display().toFormat();
     }
 
     private static String requireNotBlank(String value, String label) {
