@@ -1102,3 +1102,125 @@ describe('BlockClock limits', () => {
     expect((wrapper.find('.text-form input[name="note"]').element as HTMLInputElement).maxLength).toBe(12)
   })
 })
+
+describe('Tabs', () => {
+  const hidden = (wrapper: ReturnType<typeof mount>, id: string) =>
+    (wrapper.find(`#panel-${id}`).attributes('style') ?? '').includes('display: none')
+
+  it('opens on Display, with the other tabs hidden and Now Showing above them', async () => {
+    const wrapper = await mountApp()
+
+    const tabs = wrapper.findAll('[role="tab"]')
+    expect(tabs.map((tab) => tab.text())).toEqual(['Display', 'Data sources', 'BlockClock data', 'Admin'])
+    expect(tabs[0].attributes('aria-selected')).toBe('true')
+    expect(hidden(wrapper, 'display')).toBe(false)
+    expect(['sources', 'clock', 'admin'].map((id) => hidden(wrapper, id))).toEqual([true, true, true])
+    expect(wrapper.find('.now-showing-bar .now-showing-section').exists()).toBe(true)
+  })
+
+  it('shows the chosen tab, keeping Now Showing in view', async () => {
+    const wrapper = await mountApp()
+
+    await wrapper.find('#tab-admin').trigger('click')
+
+    expect(wrapper.find('#tab-admin').attributes('aria-selected')).toBe('true')
+    expect(wrapper.find('#tab-admin').attributes('tabindex')).toBe('0')
+    expect(wrapper.find('#tab-display').attributes('tabindex')).toBe('-1')
+    expect(hidden(wrapper, 'admin')).toBe(false)
+    expect(hidden(wrapper, 'display')).toBe(true)
+    expect(wrapper.find('#panel-admin h1').text()).toBe('Admin')
+    expect(wrapper.find('.now-showing-bar').attributes('style')).toBeUndefined()
+  })
+
+  it('moves between tabs with the arrow, Home and End keys', async () => {
+    const wrapper = await mountApp()
+    const selected = () => wrapper.find('[role="tab"][aria-selected="true"]').text()
+
+    await wrapper.find('#tab-display').trigger('keydown', { key: 'ArrowDown' })
+    expect(selected()).toBe('Data sources')
+
+    await wrapper.find('#tab-sources').trigger('keydown', { key: 'ArrowUp' })
+    await wrapper.find('#tab-display').trigger('keydown', { key: 'ArrowUp' })
+    expect(selected()).toBe('Admin')
+
+    await wrapper.find('#tab-admin').trigger('keydown', { key: 'Home' })
+    expect(selected()).toBe('Display')
+
+    await wrapper.find('#tab-display').trigger('keydown', { key: 'End' })
+    expect(selected()).toBe('Admin')
+  })
+
+  it('keeps what was typed when switching tabs and back', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.text-form input').setValue('HODL')
+
+    await wrapper.find('#tab-sources').trigger('click')
+    await wrapper.find('#tab-display').trigger('click')
+
+    expect(wrapper.find('.text-form input').element).toHaveProperty('value', 'HODL')
+  })
+
+  it('loads the data sources once, not each time their tab opens', async () => {
+    const wrapper = await mountApp()
+
+    await wrapper.find('#tab-sources').trigger('click')
+    await wrapper.find('#tab-display').trigger('click')
+    await wrapper.find('#tab-sources').trigger('click')
+    await flushPromises()
+
+    expect(dataSourceApi.listDataSources).toHaveBeenCalledOnce()
+  })
+
+  it('shows no tabs until the limits arrive', async () => {
+    vi.mocked(capabilitiesApi.getCapabilities).mockReturnValue(new Promise(() => {}))
+
+    const wrapper = await mountApp()
+
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+    expect(wrapper.find('.theme-toggle').exists()).toBe(true)
+  })
+})
+
+describe('Theme', () => {
+  const systemPrefersLight = (light: boolean) =>
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: light && query.includes('light'), media: query }))
+
+  beforeEach(() => localStorage.clear())
+  afterEach(() => {
+    localStorage.clear()
+    vi.unstubAllGlobals()
+    delete document.documentElement.dataset.theme
+  })
+
+  it('follows a light system setting until a theme is picked', async () => {
+    systemPrefersLight(true)
+
+    await mountApp()
+
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(localStorage.getItem('blockpilot.theme')).toBeNull()
+  })
+
+  it('starts dark and remembers a switch to light', async () => {
+    systemPrefersLight(false)
+
+    const wrapper = await mountApp()
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(wrapper.find('.theme-toggle').text()).toContain('Light mode')
+
+    await wrapper.find('.theme-toggle').trigger('click')
+
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(wrapper.find('.theme-toggle').text()).toContain('Dark mode')
+    expect(localStorage.getItem('blockpilot.theme')).toBe('light')
+  })
+
+  it('opens in the theme chosen last time', async () => {
+    systemPrefersLight(false)
+    localStorage.setItem('blockpilot.theme', 'light')
+
+    await mountApp()
+
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+})

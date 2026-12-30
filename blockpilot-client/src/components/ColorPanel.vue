@@ -24,17 +24,24 @@ const flash = () => run(flashLights, (flashed) => flashed
 </script>
 
 <template>
-  <section class="color-section">
-    <h2>Display Color</h2>
+  <section class="color-section card">
+    <h2>Color</h2>
 
     <div class="presets">
-      <button v-for="p in presets" :key="p.hex" :disabled="lights.busy.value" @click="send(p.hex)">
+      <button
+        v-for="p in presets"
+        :key="p.hex"
+        class="swatch"
+        :style="{ '--swatch': `#${p.hex}` }"
+        :disabled="lights.busy.value"
+        @click="send(p.hex)"
+      >
         {{ p.label }}
       </button>
     </div>
 
     <div class="custom">
-      <input type="color" v-model="pickedColor" />
+      <input type="color" v-model="pickedColor" aria-label="Custom color" />
       <button :disabled="lights.busy.value" @click="send(pickedColor.replace('#', ''))">Set</button>
       <button class="flash" :disabled="lights.busy.value" @click="flash">Flash</button>
     </div>
@@ -49,6 +56,22 @@ const flash = () => run(flashLights, (flashed) => flashed
   gap: 0.5rem;
   flex-wrap: wrap;
   margin-bottom: 1rem;
+}
+
+.swatch {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 10px;
+}
+
+.swatch::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--swatch);
 }
 
 .custom {

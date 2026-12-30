@@ -20,7 +20,11 @@ onMounted(refresh)
 
 <template>
   <section class="now-showing-section">
-    <h2>Now Showing</h2>
+    <div class="details">
+      <h2>Now showing</h2>
+      <span v-if="caption" class="caption">{{ caption }}</span>
+      <button class="refresh" :disabled="working" @click="refresh">Refresh</button>
+    </div>
 
     <div class="cells" role="img" :aria-label="label ? `BlockClock: ${label}` : 'BlockClock'" :title="tinyText || undefined">
       <div v-for="(cell, i) in cells" :key="i" class="cell" :class="[cell.kind, { 'over-only': cell.kind === 'pair' && !cell.under }]">
@@ -39,17 +43,13 @@ onMounted(refresh)
       </div>
     </div>
 
-    <div class="details">
-      <span v-if="caption" class="caption">{{ caption }}</span>
-      <button class="refresh" :disabled="working" @click="refresh">Refresh</button>
-    </div>
-
     <p v-if="message" class="status" role="status">{{ message }}</p>
   </section>
 </template>
 
 <style scoped>
 .cells {
+  max-width: 560px;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 0.35rem;
@@ -115,15 +115,28 @@ onMounted(refresh)
 
 .details {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.details h2 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .caption {
-  font-size: 0.875rem;
-  color: #555;
+  flex: 1;
+  font-size: 13px;
+}
+
+.refresh {
+  margin-left: auto;
 }
 
 /* The clock's tiny text, sized so 16 characters span a cell: the description wraps along the top,
