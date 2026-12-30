@@ -57,12 +57,15 @@ public class DataSourceService {
     }
 
     private static DisplayFormat toDisplayFormat(CreateDataSourceRequest request) {
+        return new DisplayFormat(toDecoration(request), request.currency(), request.cents());
+    }
+
+    private static Decoration toDecoration(CreateDataSourceRequest request) {
         try {
-            var decoration = Decoration.pair(request.topLabel(), request.bottomLabel())
+            return Decoration.pair(request.topLabel(), request.bottomLabel())
                 .withDescription(request.description())
                 .withNote(request.note());
-            return new DisplayFormat(decoration, request.currency(), request.cents());
-        } catch (InvalidDecorationException | IllegalArgumentException e) {
+        } catch (InvalidDecorationException e) {
             throw new InvalidDataSourceException(e.getMessage(), e);
         }
     }
