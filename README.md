@@ -1,4 +1,9 @@
-# BlockPilot
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/logo-dark.svg">
+    <img src=".github/logo-light.svg" alt="BlockPilot" height="64">
+  </picture>
+</h1>
 
 BlockPilot is a control plane for the [BLOCKCLOCK mini](https://blockclockmini.com/) — a Bitcoin-focused E-Ink display device. It exposes the full BLOCKCLOCK API through a clean UI and adds automation on top: schedule commands to run on a cron or custom time interval, so your clock always shows exactly what you want, when you want it.
 
