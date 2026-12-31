@@ -144,13 +144,13 @@ onMounted(refresh)
   font-size: 42cqw;
 }
 
-/* Small cents (".43") sit high in the cell, as the BlockClock draws them. */
+/* Small cents (".43") sit high in the cell, their top level with the digits. */
 .pair.over-only {
   justify-content: flex-start;
 }
 
 .pair.over-only .over {
-  margin-top: 40cqw;
+  margin-top: 29cqw;
 }
 
 .pair .line {
