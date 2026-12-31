@@ -17,6 +17,7 @@
   --warn-border: #6b4e16;
   --warn-text: #f2d48a;
   --error: #ff7b72;
+  --logo: #f5a524;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
@@ -38,6 +39,7 @@
   --warn-border: #e9c46a;
   --warn-text: #6b4600;
   --error: #b42318;
+  --logo: #b86e00;
 }
 
 *,

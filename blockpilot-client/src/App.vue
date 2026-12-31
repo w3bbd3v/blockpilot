@@ -4,6 +4,7 @@ import { provideCapabilities } from './capabilities'
 import { provideRateLimits } from './rateLimits'
 import { provideDisplayStatus } from './displayStatus'
 import { useTheme } from './theme'
+import BrandLogo from './components/BrandLogo.vue'
 import TabNav from './components/TabNav.vue'
 import ThemeToggle from './components/ThemeToggle.vue'
 import NowShowingPanel from './components/NowShowingPanel.vue'
@@ -35,13 +36,7 @@ onMounted(load)
 <template>
   <div class="app">
     <nav class="sidebar" aria-label="BlockPilot">
-      <span class="brand">
-        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 3v6M12 15v6M3 12h6M15 12h6" />
-        </svg>
-        BlockPilot
-      </span>
+      <BrandLogo />
       <ThemeToggle v-model="theme" />
       <TabNav v-if="capabilities" v-model="activeTab" :tabs="TABS" />
     </nav>
@@ -91,24 +86,6 @@ onMounted(load)
   gap: 20px;
   padding: 24px 16px;
   border-right: 1px solid var(--border);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 4px;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.logo {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
-  stroke-linecap: round;
 }
 
 /* Now Showing stays in view above whichever tab is open. */
