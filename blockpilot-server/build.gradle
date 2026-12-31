@@ -10,3 +10,8 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
+
+// Gradle runs the app without a terminal, so Spring would otherwise turn its colors off.
+tasks.named('bootRun') {
+	systemProperty 'spring.output.ansi.enabled', 'always'
+}
