@@ -2,27 +2,28 @@ package com.blockpilot.server.datasource;
 
 import org.springframework.stereotype.Repository;
 
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
+/** Keeps data sources in the order they were added; saving one again keeps its place. */
 @Repository
 class DataSourceRepository {
 
-    private final ConcurrentHashMap<UUID, DataSource> store = new ConcurrentHashMap<>();
+    private final Map<UUID, DataSource> store = new LinkedHashMap<>();
 
-    DataSource save(DataSource dataSource) {
+    synchronized DataSource save(DataSource dataSource) {
         store.put(dataSource.id(), dataSource);
         return dataSource;
     }
 
-    List<DataSource> findAll() {
-        return new ArrayList<>(store.values());
+    synchronized List<DataSource> findAll() {
+        return List.copyOf(store.values());
     }
 
-    Optional<DataSource> findById(UUID id) {
+    synchronized Optional<DataSource> findById(UUID id) {
         return Optional.ofNullable(store.get(id));
     }
 }
