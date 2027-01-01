@@ -3,9 +3,12 @@ import { computed, onMounted } from 'vue'
 import { useDisplayStatus } from '../displayStatus'
 import { describeShowing, parseCells, visibleDescriptionLines, visibleNote, type Cell } from '../nowShowing'
 import { useCapabilities } from '../capabilities'
+import { useAutoRefresh } from '../useAutoRefresh'
 import '@fontsource/antonio/600.css'
 
-const { status, message, working, refresh } = useDisplayStatus()
+const REFRESH_INTERVAL_MS = 30_000
+
+const { status, message, working, refresh, refreshQuietly } = useDisplayStatus()
 
 const capabilities = useCapabilities()
 const cells = computed(() => parseCells(status.value?.cells ?? [], capabilities))
@@ -18,6 +21,7 @@ const tinyText = computed(() => [status.value?.description, note.value].filter(B
 const label = computed(() => [caption.value, tinyText.value].filter(Boolean).join(' · '))
 
 onMounted(refresh)
+useAutoRefresh(refreshQuietly, REFRESH_INTERVAL_MS)
 </script>
 
 <template>

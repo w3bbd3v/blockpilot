@@ -1,5 +1,6 @@
 import { ref, inject, provide, type InjectionKey, type Ref } from 'vue'
 import { getStatus, type BlockClockStatus } from './api/displayApi'
+import { errorMessage } from './errorMessage'
 import { useStatusAction, type SuccessMessage } from './useStatusAction'
 import type { RateLimit } from './rateLimits'
 
@@ -9,17 +10,42 @@ export interface DisplayStatus {
   working: Ref<boolean>
   /** Reads what the BlockClock is showing now; panels call it after they change the display. */
   refresh(): Promise<boolean>
+  /** The same, in the background: it leaves the buttons alone and only speaks up when it fails. */
+  refreshQuietly(): Promise<void>
 }
 
 const KEY: InjectionKey<DisplayStatus> = Symbol('display status')
 
 export function provideDisplayStatus() {
   const status = ref<BlockClockStatus | null>(null)
-  const { message, working, run } = useStatusAction()
-  const refresh = () => run(async () => {
-    status.value = await getStatus()
-  })
-  provide(KEY, { status, message, working, refresh })
+  const { status: outcome, message, working, run } = useStatusAction()
+  let latestRead = 0
+  let readingQuietly = false
+
+  // A slow read can finish after a newer one, and would then put an old display back.
+  async function read() {
+    const thisRead = ++latestRead
+    const current = await getStatus()
+    if (thisRead === latestRead) status.value = current
+  }
+
+  const refresh = () => run(read)
+
+  async function refreshQuietly() {
+    if (working.value || readingQuietly) return
+    readingQuietly = true
+    let failure = ''
+    try {
+      await read()
+    } catch (e) {
+      failure = errorMessage(e)
+    } finally {
+      readingQuietly = false
+    }
+    if (!working.value) outcome.value = failure
+  }
+
+  provide(KEY, { status, message, working, refresh, refreshQuietly })
 }
 
 export function useDisplayStatus(): DisplayStatus {
