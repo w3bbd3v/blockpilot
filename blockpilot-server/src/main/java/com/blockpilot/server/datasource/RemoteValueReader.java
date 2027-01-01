@@ -7,6 +7,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.net.SocketTimeoutException;
 import java.net.URI;
 
 /** Fetches a data source's URL and reads the value at its JSON field path. */
@@ -32,6 +33,9 @@ class RemoteValueReader {
                 .retrieve()
                 .body(String.class);
         } catch (RestClientException e) {
+            if (e.contains(SocketTimeoutException.class)) {
+                throw new RemoteSourceUnavailableException(source.name() + " took too long to respond", e);
+            }
             throw new RemoteSourceUnavailableException("Failed to fetch " + source.name() + ": " + e.getMessage(), e);
         }
     }
