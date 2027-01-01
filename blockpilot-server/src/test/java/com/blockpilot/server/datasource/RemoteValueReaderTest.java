@@ -8,10 +8,15 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
@@ -83,8 +88,26 @@ class RemoteValueReaderTest {
         assertThatThrownBy(() -> reader.read(source("c"))).isInstanceOf(RemoteSourceUnavailableException.class);
     }
 
+    @Test
+    void read_whenRemoteNeverAnswers_givesUpAndSaysSo() throws IOException {
+        try (ServerSocket silentServer = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            String url = "http://127.0.0.1:" + silentServer.getLocalPort();
+            RemoteValueReader impatientReader =
+                new RemoteValueReader(DataSourceConfig.restClient(Duration.ofMillis(200)), new ObjectMapper());
+
+            assertTimeoutPreemptively(Duration.ofSeconds(5), () ->
+                assertThatThrownBy(() -> impatientReader.read(source(url, "c")))
+                    .isInstanceOf(RemoteSourceUnavailableException.class)
+                    .hasMessage("Mock took too long to respond"));
+        }
+    }
+
     private static DataSource source(String fieldPath) {
-        return new DataSource(UUID.randomUUID(), "Mock", REMOTE_URL, fieldPath, DisplayFormat.PLAIN);
+        return source(REMOTE_URL, fieldPath);
+    }
+
+    private static DataSource source(String url, String fieldPath) {
+        return new DataSource(UUID.randomUUID(), "Mock", url, fieldPath, DisplayFormat.PLAIN);
     }
 
     private void respondWith(String json) {
