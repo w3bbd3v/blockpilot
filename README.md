@@ -50,12 +50,18 @@ This illustrates a core BlockPilot concept: a **command** is a named, reusable s
 
 ## Getting started
 
-**1. Configure your device** in `blockpilot-server/src/main/resources/application.properties`:
+**1. Configure your device.** Copy the example settings, then fill in your clock's address and password:
+
+```bash
+cp blockpilot-server/blockclock.example.properties blockpilot-server/blockclock.properties
+```
 
 ```properties
 blockclock.base-url=http://<your-device-ip>
 blockclock.password=<your-password>
 ```
+
+Git ignores `blockclock.properties`, so your password stays on your computer. The server reads it from the folder it runs in, which is `blockpilot-server` with the command below.
 
 **2. Start the server:**
 

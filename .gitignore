@@ -40,3 +40,6 @@ out/
 blockpilot-client/node_modules/
 blockpilot-client/dist/
 blockpilot-client/.vite/
+
+### Device settings ###
+blockpilot-server/blockclock.properties
