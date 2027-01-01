@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount, mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import App from './App.vue'
 import * as displayApi from './api/displayApi'
@@ -61,6 +61,8 @@ beforeEach(() => {
   vi.mocked(adminApi.resumeUpdates).mockResolvedValue(undefined)
   vi.mocked(adminApi.setUpdateRate).mockResolvedValue(undefined)
 })
+
+enableAutoUnmount(afterEach)
 
 async function mountApp() {
   const wrapper = mount(App)
@@ -222,6 +224,99 @@ describe('Now Showing', () => {
     await wrapper.find('.clock-data-section .redraw').trigger('click')
     await flushPromises()
     expect(displayApi.getStatus).toHaveBeenCalledTimes(2)
+  })
+
+  describe('refreshing by itself', () => {
+    let visibility: DocumentVisibilityState
+    const ethPrice = { ...marketPrice, cells: ['/ETH/USD', '$', '1', '5', '9', '7', ' '] }
+    const setVisibility = async (state: DocumentVisibilityState) => {
+      visibility = state
+      document.dispatchEvent(new Event('visibilitychange'))
+      await flushPromises()
+    }
+    const label = (wrapper: ReturnType<typeof mount>) => wrapper.find('.now-showing-section .over').text()
+    const message = (wrapper: ReturnType<typeof mount>) => wrapper.find('.now-showing-section .status')
+    let wrapper: ReturnType<typeof mount>
+
+    beforeEach(async () => {
+      vi.useFakeTimers()
+      visibility = 'visible'
+      vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
+      wrapper = await mountApp()
+      vi.mocked(displayApi.getStatus).mockClear()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    })
+
+    it('reads the display every 30 seconds', async () => {
+      vi.mocked(displayApi.getStatus).mockResolvedValue(ethPrice)
+
+      await vi.advanceTimersByTimeAsync(29_000)
+      expect(label(wrapper)).toBe('BTC')
+
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(label(wrapper)).toBe('ETH')
+
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(displayApi.getStatus).toHaveBeenCalledTimes(2)
+    })
+
+    it('rests while the page is hidden, then catches up when it is back', async () => {
+      await setVisibility('hidden')
+      await vi.advanceTimersByTimeAsync(300_000)
+      expect(displayApi.getStatus).not.toHaveBeenCalled()
+
+      await setVisibility('visible')
+      expect(displayApi.getStatus).toHaveBeenCalledOnce()
+
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(displayApi.getStatus).toHaveBeenCalledTimes(2)
+    })
+
+    it('leaves the Refresh button usable, and doesn\'t pile up behind a slow read', async () => {
+      vi.mocked(displayApi.getStatus).mockReturnValue(new Promise(() => {}))
+
+      await vi.advanceTimersByTimeAsync(120_000)
+
+      expect(displayApi.getStatus).toHaveBeenCalledOnce()
+      expect(wrapper.find('.refresh').attributes('disabled')).toBeUndefined()
+    })
+
+    it('says so when the clock goes away, and clears that once it is back', async () => {
+      vi.mocked(displayApi.getStatus).mockRejectedValueOnce(new Error('Could not reach the BlockClock'))
+
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(message(wrapper).text()).toBe('Could not reach the BlockClock')
+      expect(label(wrapper)).toBe('BTC')
+
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(message(wrapper).exists()).toBe(false)
+    })
+
+    it('ignores a slow read that finishes after a newer one', async () => {
+      let finishSlowRead!: (status: displayApi.BlockClockStatus) => void
+      vi.mocked(displayApi.getStatus).mockReturnValueOnce(new Promise((resolve) => { finishSlowRead = resolve }))
+      await vi.advanceTimersByTimeAsync(30_000)
+
+      vi.mocked(displayApi.getStatus).mockResolvedValue(ethPrice)
+      await wrapper.find('.refresh').trigger('click')
+      await flushPromises()
+      finishSlowRead(marketPrice)
+      await flushPromises()
+
+      expect(label(wrapper)).toBe('ETH')
+    })
+
+    it('stops when the page is closed', async () => {
+      wrapper.unmount()
+      await setVisibility('visible')
+      await vi.advanceTimersByTimeAsync(60_000)
+
+      expect(displayApi.getStatus).not.toHaveBeenCalled()
+    })
   })
 
   it('says why when the display can\'t be read', async () => {
