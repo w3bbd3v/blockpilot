@@ -26,4 +26,8 @@ class DataSourceRepository {
     synchronized Optional<DataSource> findById(UUID id) {
         return Optional.ofNullable(store.get(id));
     }
+
+    synchronized void deleteById(UUID id) {
+        store.remove(id);
+    }
 }

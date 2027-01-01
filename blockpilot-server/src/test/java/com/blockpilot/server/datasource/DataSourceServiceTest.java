@@ -48,7 +48,7 @@ class DataSourceServiceTest {
     @Test
     void create_savesANormalizedDataSourceWithAGeneratedId() {
         DataSource result = service.create(
-            new CreateDataSourceRequest(" Mock ", " https://finnhub.io/api/v1/quote?symbol=MOCK ", " c ",
+            new DataSourceRequest(" Mock ", " https://finnhub.io/api/v1/quote?symbol=MOCK ", " c ",
                 new DisplaySettings("mock", "usd", null, null, " $ ", CentsStyle.SMALL)));
 
         assertThat(result.id()).isNotNull();
@@ -112,6 +112,52 @@ class DataSourceServiceTest {
         DataSource result = service.create(request("Mock", "https://api.example.com", "c"));
 
         assertThat(result.format()).isEqualTo(DisplayFormat.PLAIN);
+    }
+
+    @Test
+    void update_replacesEverythingButTheId() {
+        DataSource existing = existing(source(DisplayFormat.of("MOCK", "USD", "$", CentsStyle.ALWAYS)));
+
+        DataSource result = service.update(existing.id(), request(" Renamed ", "https://api.example.com/v2", " p "));
+
+        assertThat(result)
+            .isEqualTo(new DataSource(existing.id(), "Renamed", "https://api.example.com/v2", "p", DisplayFormat.PLAIN));
+        verify(repository).save(result);
+    }
+
+    @Test
+    void update_withInvalidValues_keepsTheSourceAsItWas() {
+        DataSource existing = existing(source(DisplayFormat.PLAIN));
+
+        assertThatThrownBy(() -> service.update(existing.id(), request("Mock", "/price", "c")))
+            .isInstanceOf(InvalidDataSourceException.class);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void update_unknownId_throwsNotFoundWithoutSaving() {
+        UUID id = UUID.randomUUID();
+
+        assertThatThrownBy(() -> service.update(id, request("Mock", REMOTE_URL, "c")))
+            .isInstanceOf(DataSourceNotFoundException.class);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void delete_removesTheSource() {
+        DataSource existing = existing(source(DisplayFormat.PLAIN));
+
+        service.delete(existing.id());
+
+        verify(repository).deleteById(existing.id());
+    }
+
+    @Test
+    void delete_unknownId_throwsNotFound() {
+        UUID id = UUID.randomUUID();
+
+        assertThatThrownBy(() -> service.delete(id)).isInstanceOf(DataSourceNotFoundException.class);
+        verify(repository, never()).deleteById(any());
     }
 
     @Test
@@ -208,8 +254,13 @@ class DataSourceServiceTest {
         assertThatThrownBy(() -> service.fetchAndDisplay(source.id())).isInstanceOf(BlockClockBusyException.class);
     }
 
-    private DataSource given(DataSource source, String remoteValue) {
+    private DataSource existing(DataSource source) {
         when(repository.findById(source.id())).thenReturn(Optional.of(source));
+        return source;
+    }
+
+    private DataSource given(DataSource source, String remoteValue) {
+        existing(source);
         when(reader.read(source)).thenReturn(remoteValue);
         return source;
     }
@@ -218,15 +269,15 @@ class DataSourceServiceTest {
         return new DataSource(UUID.randomUUID(), "Mock", REMOTE_URL, "c", format);
     }
 
-    private static CreateDataSourceRequest request(String name, String url, String fieldPath) {
+    private static DataSourceRequest request(String name, String url, String fieldPath) {
         return request(name, url, fieldPath, null);
     }
 
-    private static CreateDataSourceRequest request(String name, String url, String fieldPath, DisplaySettings display) {
-        return new CreateDataSourceRequest(name, url, fieldPath, display);
+    private static DataSourceRequest request(String name, String url, String fieldPath, DisplaySettings display) {
+        return new DataSourceRequest(name, url, fieldPath, display);
     }
 
-    private void assertInvalid(CreateDataSourceRequest request) {
+    private void assertInvalid(DataSourceRequest request) {
         assertThatThrownBy(() -> service.create(request)).isInstanceOf(InvalidDataSourceException.class);
     }
 }

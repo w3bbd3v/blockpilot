@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { reactive, computed, ref, nextTick, watch } from 'vue'
-import { CENTS_STYLES, type CentsStyle, type NewDataSource } from '../api/dataSourceApi'
+import { reactive, computed, ref, nextTick, onMounted, watch } from 'vue'
+import { CENTS_STYLES, type CentsStyle, type DataSource, type NewDataSource } from '../api/dataSourceApi'
 import { LABEL_PRESETS, matchingPreset, presetFields, suggestedDescription } from '../labelPresets'
 import { tinyTextOrNull } from '../tinyText'
 import { useCapabilities } from '../capabilities'
 import TinyTextFields from './TinyTextFields.vue'
 
 const props = defineProps<{
+  /** The source to change; without one, the form adds a new source. */
+  source?: DataSource
   /** Saves the source and resolves to whether it was saved, so the form knows to clear. */
   save: (source: NewDataSource) => Promise<boolean>
 }>()
+
+const emit = defineEmits<{ cancel: [] }>()
 
 const blankSource = () => ({
   name: '',
@@ -23,8 +27,21 @@ const blankSource = () => ({
   cents: 'TRIM' as CentsStyle,
 })
 
+const fieldsOf = ({ name, url, fieldPath, display }: DataSource) => ({
+  name,
+  url,
+  fieldPath,
+  topLabel: display.topLabel ?? '',
+  bottomLabel: display.bottomLabel ?? '',
+  description: display.description ?? '',
+  note: display.note ?? '',
+  currency: display.currency ?? '',
+  cents: display.cents ?? 'TRIM',
+})
+
 const { pairLabelMaxLength, currencyLength } = useCapabilities()
-const form = reactive(blankSource())
+const form = reactive(props.source ? fieldsOf(props.source) : blankSource())
+const nameInput = ref<HTMLInputElement | null>(null)
 const topLabelInput = ref<HTMLInputElement | null>(null)
 
 const NO_PRESET = ''
@@ -50,6 +67,10 @@ watch(suggestion, (next, previous) => {
   if (form.description === previous) form.description = next
 })
 
+onMounted(() => {
+  if (props.source) nameInput.value?.focus()
+})
+
 async function submit() {
   const saved = await props.save({
     name: form.name,
@@ -70,7 +91,7 @@ async function submit() {
 
 <template>
   <form class="source-form" @submit.prevent="submit">
-    <input v-model="form.name" name="name" placeholder="Name" aria-label="Name" required />
+    <input ref="nameInput" v-model="form.name" name="name" placeholder="Name" aria-label="Name" required />
     <input v-model="form.url" name="url" type="url" placeholder="URL" aria-label="URL" required />
     <input v-model="form.fieldPath" name="fieldPath" placeholder="Field path" aria-label="Field path" required />
     <fieldset class="labels">
@@ -105,7 +126,10 @@ async function submit() {
         <option v-for="style in CENTS_STYLES" :key="style.value" :value="style.value">{{ style.label }}</option>
       </select>
     </label>
-    <button type="submit">Add source</button>
+    <div class="form-actions">
+      <button type="submit">{{ source ? 'Save changes' : 'Add source' }}</button>
+      <button v-if="source" type="button" class="cancel" @click="emit('cancel')">Cancel</button>
+    </div>
   </form>
 </template>
 
@@ -139,6 +163,15 @@ async function submit() {
 .labels input[name="topLabel"],
 .labels input[name="bottomLabel"] {
   text-transform: uppercase;
+}
+
+.form-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.form-actions button[type='submit'] {
+  flex: 1;
 }
 
 .cents {

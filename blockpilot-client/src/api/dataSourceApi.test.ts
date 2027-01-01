@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { listDataSources, createDataSource, displayDataSource, describeFormat } from './dataSourceApi'
+import {
+  listDataSources, createDataSource, updateDataSource, deleteDataSource, displayDataSource, describeFormat,
+} from './dataSourceApi'
 import { BlockClockBusyError, ServerUnreachableError } from './http'
 
 const source = { id: '1', name: 'MOCK Share Price', url: 'https://example.com', fieldPath: 'MOCK.usd', display: {} }
@@ -34,6 +36,26 @@ describe('dataSourceApi', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newSource),
     })
+  })
+
+  it('PUTs the changes to a data source and returns it', async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(source))
+    const { id, ...changes } = source
+
+    await expect(updateDataSource(id, changes)).resolves.toEqual(source)
+    expect(fetch).toHaveBeenCalledWith('/api/data-sources/1', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(changes),
+    })
+  })
+
+  it('DELETEs a data source', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }))
+
+    await deleteDataSource('1')
+
+    expect(fetch).toHaveBeenCalledWith('/api/data-sources/1', { method: 'DELETE' })
   })
 
   it('POSTs to the display endpoint for the source id', async () => {

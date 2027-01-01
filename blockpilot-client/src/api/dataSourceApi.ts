@@ -1,4 +1,4 @@
-import { getJson, postJson, ensureOk } from './http'
+import { getJson, postJson, putJson, deleteResource, ensureOk } from './http'
 
 /**
  * How a number's cents are shown: TRIM drops trailing zeros (157.1), ALWAYS keeps two decimals
@@ -45,6 +45,16 @@ export async function createDataSource(source: NewDataSource): Promise<DataSourc
   const response = await postJson('/api/data-sources', source)
   await ensureOk(response, 'Failed to create data source')
   return response.json()
+}
+
+export async function updateDataSource(id: string, source: NewDataSource): Promise<DataSource> {
+  const response = await putJson(`/api/data-sources/${id}`, source)
+  await ensureOk(response, 'Failed to update data source')
+  return response.json()
+}
+
+export async function deleteDataSource(id: string): Promise<void> {
+  await ensureOk(await deleteResource(`/api/data-sources/${id}`), 'Failed to delete data source')
 }
 
 export async function displayDataSource(id: string): Promise<void> {

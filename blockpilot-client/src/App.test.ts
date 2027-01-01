@@ -21,7 +21,10 @@ vi.mock('./api/adminApi', async (importOriginal) => {
 })
 vi.mock('./api/dataSourceApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./api/dataSourceApi')>()
-  return { ...actual, listDataSources: vi.fn(), createDataSource: vi.fn(), displayDataSource: vi.fn() }
+  return { ...actual, 
+    listDataSources: vi.fn(), createDataSource: vi.fn(), updateDataSource: vi.fn(), deleteDataSource: vi.fn(),
+    displayDataSource: vi.fn(),
+  }
 })
 
 const mockSources: dataSourceApi.DataSource[] = [
@@ -640,6 +643,119 @@ describe('Data Sources', () => {
     const options = wrapper.findAll('.source-form select[name="cents"] option')
     expect(options.map((o) => o.attributes('value'))).toEqual(['TRIM', 'ALWAYS', 'SMALL'])
     expect(options[2].text()).toBe("Small in the last cell, like the clock's own prices")
+  })
+
+  describe('editing', () => {
+    const saved: dataSourceApi.DataSource = {
+      id: '1', name: 'MOCK Price', url: 'https://example.com/quote?symbol=MOCK', fieldPath: 'c',
+      display: { topLabel: 'MOCK', bottomLabel: 'SHR', description: 'MOCK Share Price', note: null, currency: '$', cents: 'SMALL' },
+    }
+    const other: dataSourceApi.DataSource = { id: '2', name: 'MOCK Index', url: 'https://example.com/i', fieldPath: 'v', display: {} }
+    const field = (wrapper: ReturnType<typeof mount>, name: string) =>
+      (wrapper.find(`.edit-card [name="${name}"]`).element as HTMLInputElement).value
+    const names = (wrapper: ReturnType<typeof mount>) =>
+      wrapper.findAll('.source-list .source-name').map((name) => name.element.firstChild!.textContent!.trim())
+
+    beforeEach(() => {
+      vi.mocked(dataSourceApi.listDataSources).mockResolvedValue([saved, other])
+      vi.mocked(dataSourceApi.updateDataSource).mockImplementation(async (id, source) => ({ id, ...source }))
+      vi.mocked(dataSourceApi.deleteDataSource).mockResolvedValue(undefined)
+    })
+
+    it('opens a source with everything it was saved with', async () => {
+      const wrapper = await mountApp()
+      await wrapper.find('.source-list .edit').trigger('click')
+
+      expect(wrapper.find('.edit-card h2').text()).toBe('Edit MOCK Price')
+      expect(['name', 'url', 'fieldPath', 'preset', 'topLabel', 'bottomLabel', 'description', 'note', 'currency', 'cents']
+        .map((name) => field(wrapper, name)))
+        .toEqual(['MOCK Price', saved.url, 'c', 'stock', 'MOCK', 'SHR', 'MOCK Share Price', '', '$', 'SMALL'])
+    })
+
+    it('saves the changes in place and closes the form', async () => {
+      const wrapper = await mountApp()
+      await wrapper.find('.source-list .edit').trigger('click')
+      await wrapper.find('.edit-card [name="name"]').setValue('Renamed')
+      await wrapper.find('.edit-card form').trigger('submit')
+      await flushPromises()
+
+      const { id, ...unchanged } = saved
+      expect(dataSourceApi.updateDataSource).toHaveBeenCalledWith(id, { ...unchanged, name: 'Renamed' })
+      expect(names(wrapper)).toEqual(['Renamed', 'MOCK Index'])
+      expect(wrapper.find('.edit-card').exists()).toBe(false)
+      expect(wrapper.find('.sources-section .status').text()).toBe('Saved Renamed')
+    })
+
+    it('keeps the form open with what was typed when saving fails', async () => {
+      vi.mocked(dataSourceApi.updateDataSource).mockRejectedValue(new Error('URL must be an absolute http or https URL'))
+
+      const wrapper = await mountApp()
+      await wrapper.find('.source-list .edit').trigger('click')
+      await wrapper.find('.edit-card [name="name"]').setValue('Renamed')
+      await wrapper.find('.edit-card form').trigger('submit')
+      await flushPromises()
+
+      expect(field(wrapper, 'name')).toBe('Renamed')
+      expect(names(wrapper)).toEqual(['MOCK Price', 'MOCK Index'])
+      expect(wrapper.find('.sources-section .status').text()).toBe('URL must be an absolute http or https URL')
+    })
+
+    it('changes nothing when cancelled, and keeps a half-typed new source', async () => {
+      const wrapper = await mountApp()
+      await wrapper.find('.add-card [name="name"]').setValue('Half typed')
+      await wrapper.find('.source-list .edit').trigger('click')
+      await wrapper.find('.edit-card [name="name"]').setValue('Renamed')
+      await wrapper.find('.edit-card .cancel').trigger('click')
+
+      expect(dataSourceApi.updateDataSource).not.toHaveBeenCalled()
+      expect(names(wrapper)).toEqual(['MOCK Price', 'MOCK Index'])
+      expect(wrapper.find('.add-card [name="name"]').element).toHaveProperty('value', 'Half typed')
+    })
+
+    it('shows the other source when Edit is clicked on it while one is open', async () => {
+      const wrapper = await mountApp()
+      await wrapper.findAll('.source-list .edit')[0].trigger('click')
+      await wrapper.findAll('.source-list .edit')[1].trigger('click')
+
+      expect(field(wrapper, 'name')).toBe('MOCK Index')
+      expect(field(wrapper, 'topLabel')).toBe('')
+    })
+
+    it('asks before deleting', async () => {
+      const wrapper = await mountApp()
+      await wrapper.find('.source-list .delete').trigger('click')
+
+      expect(wrapper.find('.source-list').text()).toContain('Delete MOCK Price?')
+      await wrapper.find('.source-list .cancel-delete').trigger('click')
+
+      expect(dataSourceApi.deleteDataSource).not.toHaveBeenCalled()
+      expect(names(wrapper)).toEqual(['MOCK Price', 'MOCK Index'])
+    })
+
+    it('deletes the source once confirmed, closing its form if it was open', async () => {
+      const wrapper = await mountApp()
+      await wrapper.find('.source-list .edit').trigger('click')
+      await wrapper.find('.source-list .delete').trigger('click')
+      await wrapper.find('.source-list .confirm-delete').trigger('click')
+      await flushPromises()
+
+      expect(dataSourceApi.deleteDataSource).toHaveBeenCalledWith('1')
+      expect(names(wrapper)).toEqual(['MOCK Index'])
+      expect(wrapper.find('.edit-card').exists()).toBe(false)
+      expect(wrapper.find('.sources-section .status').text()).toBe('Deleted MOCK Price')
+    })
+
+    it('keeps the source and says why when deleting fails', async () => {
+      vi.mocked(dataSourceApi.deleteDataSource).mockRejectedValue(new ServerUnreachableError())
+
+      const wrapper = await mountApp()
+      await wrapper.find('.source-list .delete').trigger('click')
+      await wrapper.find('.source-list .confirm-delete').trigger('click')
+      await flushPromises()
+
+      expect(names(wrapper)).toEqual(['MOCK Price', 'MOCK Index'])
+      expect(wrapper.find('.sources-section .status').text()).toContain("Can't reach the BlockPilot server")
+    })
   })
 
   it('calls displayDataSource with the source id when Display is clicked', async () => {

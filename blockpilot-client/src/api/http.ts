@@ -43,9 +43,20 @@ export function getJson(url: string): Promise<Response> {
 }
 
 export function postJson(url: string, body?: unknown): Promise<Response> {
-  if (body === undefined) return request(url, { method: 'POST' })
+  return body === undefined ? request(url, { method: 'POST' }) : sendJson('POST', url, body)
+}
+
+export function putJson(url: string, body: unknown): Promise<Response> {
+  return sendJson('PUT', url, body)
+}
+
+export function deleteResource(url: string): Promise<Response> {
+  return request(url, { method: 'DELETE' })
+}
+
+function sendJson(method: string, url: string, body: unknown): Promise<Response> {
   return request(url, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
