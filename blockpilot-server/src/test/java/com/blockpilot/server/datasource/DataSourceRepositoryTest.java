@@ -31,6 +31,17 @@ class DataSourceRepositoryTest {
         assertThat(repository.findAll()).containsExactly(renamed, second);
     }
 
+    @Test
+    void deleteById_removesOnlyThatSource() {
+        DataSource first = repository.save(source(UUID.randomUUID(), "First"));
+        DataSource second = repository.save(source(UUID.randomUUID(), "Second"));
+
+        repository.deleteById(first.id());
+
+        assertThat(repository.findAll()).containsExactly(second);
+        assertThat(repository.findById(first.id())).isEmpty();
+    }
+
     private static DataSource source(UUID id, String name) {
         return new DataSource(id, name, "https://api.example.com/price", "c", DisplayFormat.PLAIN);
     }

@@ -27,12 +27,18 @@ public class DataSourceService {
         this.blockClockClient = blockClockClient;
     }
 
-    public DataSource create(CreateDataSourceRequest request) {
-        String name = requireNotBlank(request.name(), "Name");
-        String fieldPath = requireNotBlank(request.fieldPath(), "Field path");
-        URI url = parseRemoteUrl(request.url());
-        DisplayFormat format = toDisplayFormat(request);
-        return repository.save(new DataSource(UUID.randomUUID(), name, url.toString(), fieldPath, format));
+    public DataSource create(DataSourceRequest request) {
+        return repository.save(toDataSource(UUID.randomUUID(), request));
+    }
+
+    public DataSource update(UUID id, DataSourceRequest request) {
+        requireExisting(id);
+        return repository.save(toDataSource(id, request));
+    }
+
+    public void delete(UUID id) {
+        requireExisting(id);
+        repository.deleteById(id);
     }
 
     public List<DataSource> findAll() {
@@ -40,9 +46,21 @@ public class DataSourceService {
     }
 
     public void fetchAndDisplay(UUID id) {
-        DataSource source = repository.findById(id).orElseThrow(() -> new DataSourceNotFoundException(id));
+        DataSource source = requireExisting(id);
         String value = reader.read(source);
         actionFor(source.format(), value).runOn(blockClockClient);
+    }
+
+    private DataSource requireExisting(UUID id) {
+        return repository.findById(id).orElseThrow(() -> new DataSourceNotFoundException(id));
+    }
+
+    private static DataSource toDataSource(UUID id, DataSourceRequest request) {
+        String name = requireNotBlank(request.name(), "Name");
+        String fieldPath = requireNotBlank(request.fieldPath(), "Field path");
+        URI url = parseRemoteUrl(request.url());
+        DisplayFormat format = toDisplayFormat(request);
+        return new DataSource(id, name, url.toString(), fieldPath, format);
     }
 
     private static BlockClockAction actionFor(DisplayFormat format, String value) {
@@ -54,7 +72,7 @@ public class DataSourceService {
         }
     }
 
-    private static DisplayFormat toDisplayFormat(CreateDataSourceRequest request) {
+    private static DisplayFormat toDisplayFormat(DataSourceRequest request) {
         return request.display() == null ? DisplayFormat.PLAIN : request.display().toFormat();
     }
 

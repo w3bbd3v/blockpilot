@@ -26,7 +26,7 @@ class DataSourceControllerTest {
     @Test
     void create_returnsTheCreatedSourceWithItsDisplaySettings() {
         var display = new DisplaySettings("MOCK", "USD", "MOCK Share Price", "Close", "$", CentsStyle.ALWAYS);
-        var request = new CreateDataSourceRequest("MOCK Share Price", "https://api.example.com", "MOCK.usd", display);
+        var request = new DataSourceRequest("MOCK Share Price", "https://api.example.com", "MOCK.usd", display);
         var created = new DataSource(UUID.randomUUID(), "MOCK Share Price", "https://api.example.com", "MOCK.usd",
             new DisplayFormat(Decoration.pair("MOCK", "USD").withDescription("MOCK Share Price").withNote("Close"), "$", CentsStyle.ALWAYS));
         when(service.create(request)).thenReturn(created);
@@ -44,6 +44,26 @@ class DataSourceControllerTest {
 
         assertThat(controller.list()).containsExactly(new DataSourceResponse(source.id(), "MOCK",
             "https://api.example.com", "price", new DisplaySettings(null, null, null, null, null, CentsStyle.TRIM)));
+    }
+
+    @Test
+    void update_returnsTheUpdatedSource() {
+        UUID id = UUID.randomUUID();
+        var request = new DataSourceRequest("MOCK", "https://api.example.com", "price", null);
+        when(service.update(id, request))
+            .thenReturn(new DataSource(id, "MOCK", "https://api.example.com", "price", DisplayFormat.PLAIN));
+
+        assertThat(controller.update(id, request)).isEqualTo(new DataSourceResponse(id, "MOCK",
+            "https://api.example.com", "price", new DisplaySettings(null, null, null, null, null, CentsStyle.TRIM)));
+    }
+
+    @Test
+    void delete_delegatesIdToService() {
+        UUID id = UUID.randomUUID();
+
+        controller.delete(id);
+
+        verify(service).delete(id);
     }
 
     @Test
