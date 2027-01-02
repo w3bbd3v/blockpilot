@@ -68,6 +68,15 @@ blockclock.password=<your-password>
 
 Git ignores `blockclock.properties`, so your password stays on your computer. The server reads it from the folder it runs in, which is `blockpilot-server` with the command below.
 
+How long BlockPilot waits before giving up is set in `blockpilot-server/src/main/resources/application.properties`. Use a value such as `500ms`, `20s` or `1m`, then restart the server:
+
+| Setting                       | Default | Waits for                                         |
+|-------------------------------|---------|---------------------------------------------------|
+| `data-sources.timeout`        | `10s`   | A third-party API to connect, and to reply        |
+| `blockclock.firmware.timeout` | `10s`   | Coinkite's firmware list to connect, and to reply |
+| `blockclock.connect-timeout`  | `5s`    | The clock to connect                              |
+| `blockclock.response-timeout` | `30s`   | The clock to reply                                |
+
 **2. Start the server:**
 
 ```bash

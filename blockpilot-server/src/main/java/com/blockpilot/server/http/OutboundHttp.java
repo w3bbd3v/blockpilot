@@ -14,14 +14,7 @@ import java.time.Duration;
 /** HTTP clients that give up instead of waiting forever, which is what they do unless told otherwise. */
 public final class OutboundHttp {
 
-    private static final Duration INTERNET_TIMEOUT = Duration.ofSeconds(10);
-
     private OutboundHttp() {}
-
-    /** For sites on the internet. */
-    public static RestClient restClient() {
-        return restClient(INTERNET_TIMEOUT);
-    }
 
     public static RestClient restClient(Duration timeout) {
         var httpClient = clientBuilder(timeout, timeout).useSystemProperties().build();
@@ -35,11 +28,19 @@ public final class OutboundHttp {
         var connections = PoolingHttpClientConnectionManagerBuilder.create()
             .useSystemProperties()
             .setDefaultConnectionConfig(
-                ConnectionConfig.custom().setConnectTimeout(Timeout.of(connectTimeout)).build())
+                ConnectionConfig.custom().setConnectTimeout(toTimeout(connectTimeout)).build())
             .build();
         return HttpClients.custom()
             .setConnectionManager(connections)
             .setDefaultRequestConfig(
-                RequestConfig.custom().setResponseTimeout(Timeout.of(responseTimeout)).build());
+                RequestConfig.custom().setResponseTimeout(toTimeout(responseTimeout)).build());
+    }
+
+    /** Apache HttpClient takes zero to mean no timeout at all. */
+    private static Timeout toTimeout(Duration duration) {
+        if (!duration.isPositive()) {
+            throw new IllegalArgumentException("An HTTP timeout must be longer than zero, such as 10s, but was " + duration);
+        }
+        return Timeout.of(duration);
     }
 }

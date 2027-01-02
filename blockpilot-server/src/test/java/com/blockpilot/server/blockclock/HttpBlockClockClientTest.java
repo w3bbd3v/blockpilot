@@ -15,6 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class HttpBlockClockClientTest {
 
+    private static final Duration TIMEOUT = Duration.ofSeconds(5);
+
     private FakeBlockClock device;
     private CloseableHttpClient httpClient;
 
@@ -28,9 +30,13 @@ class HttpBlockClockClientTest {
         }
     }
 
+    private static CloseableHttpClient httpClient(String password, Duration responseTimeout) {
+        return new BlockClockConfig().blockClockHttpClient(password, TIMEOUT, responseTimeout);
+    }
+
     private HttpBlockClockClient clientFor(String devicePassword, String clientPassword) throws IOException {
         device = new FakeBlockClock(devicePassword);
-        httpClient = new BlockClockConfig().blockClockHttpClient(clientPassword);
+        httpClient = httpClient(clientPassword, TIMEOUT);
         return new HttpBlockClockClient(httpClient, device.baseUrl());
     }
 
@@ -98,7 +104,7 @@ class HttpBlockClockClientTest {
     @Test
     void getStatus_whenTheDeviceNeverAnswers_givesUpAndSaysSo() throws IOException {
         try (ServerSocket silentDevice = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-            httpClient = BlockClockConfig.httpClient("", Duration.ofMillis(200));
+            httpClient = httpClient("", Duration.ofMillis(200));
             var client = new HttpBlockClockClient(httpClient, "http://127.0.0.1:" + silentDevice.getLocalPort());
 
             assertTimeoutPreemptively(Duration.ofSeconds(5), () ->
@@ -132,14 +138,14 @@ class HttpBlockClockClientTest {
 
     @Test
     void constructor_rejectsBaseUrlWithoutScheme() {
-        assertThatThrownBy(() -> new HttpBlockClockClient(new BlockClockConfig().blockClockHttpClient(""), "192.168.1.2"))
+        assertThatThrownBy(() -> new HttpBlockClockClient(httpClient("", TIMEOUT), "192.168.1.2"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("http://");
     }
 
     @Test
     void showText_withoutBaseUrl_explainsWhatIsMissing() {
-        var client = new HttpBlockClockClient(new BlockClockConfig().blockClockHttpClient(""), "");
+        var client = new HttpBlockClockClient(httpClient("", TIMEOUT), "");
 
         assertThatThrownBy(() -> client.execute(new ShowText(new DisplayText("HODL"))))
             .isInstanceOf(IllegalStateException.class)

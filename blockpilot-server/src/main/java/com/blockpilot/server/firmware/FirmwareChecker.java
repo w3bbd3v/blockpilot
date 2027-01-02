@@ -5,11 +5,14 @@ import com.blockpilot.server.blockclock.GetStatus;
 import com.blockpilot.server.http.OutboundHttp;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.convert.DurationUnit;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.net.URI;
+import java.time.Duration;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 /**
@@ -25,8 +28,9 @@ public class FirmwareChecker {
 
     @Autowired
     public FirmwareChecker(BlockClockClient blockClockClient,
-                           @Value("${blockclock.firmware.base-url:https://blockclockmini.com/firmware/}") String baseUrl) {
-        this(OutboundHttp.restClient(), blockClockClient, baseUrl);
+                           @Value("${blockclock.firmware.base-url}") String baseUrl,
+                           @Value("${blockclock.firmware.timeout}") @DurationUnit(ChronoUnit.SECONDS) Duration timeout) {
+        this(OutboundHttp.restClient(timeout), blockClockClient, baseUrl);
     }
 
     FirmwareChecker(RestClient restClient, BlockClockClient blockClockClient, String baseUrl) {
