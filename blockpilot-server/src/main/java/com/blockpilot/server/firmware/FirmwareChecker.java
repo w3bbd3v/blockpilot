@@ -2,6 +2,7 @@ package com.blockpilot.server.firmware;
 
 import com.blockpilot.server.blockclock.BlockClockClient;
 import com.blockpilot.server.blockclock.GetStatus;
+import com.blockpilot.server.http.OutboundHttp;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -25,7 +26,7 @@ public class FirmwareChecker {
     @Autowired
     public FirmwareChecker(BlockClockClient blockClockClient,
                            @Value("${blockclock.firmware.base-url:https://blockclockmini.com/firmware/}") String baseUrl) {
-        this(RestClient.create(), blockClockClient, baseUrl);
+        this(OutboundHttp.restClient(), blockClockClient, baseUrl);
     }
 
     FirmwareChecker(RestClient restClient, BlockClockClient blockClockClient, String baseUrl) {
