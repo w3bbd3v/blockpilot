@@ -5,10 +5,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class HttpBlockClockClientTest {
 
@@ -90,6 +93,19 @@ class HttpBlockClockClientTest {
             .isInstanceOf(BlockClockException.class)
             .isNotInstanceOf(BlockClockBusyException.class)
             .hasMessageContaining("500");
+    }
+
+    @Test
+    void getStatus_whenTheDeviceNeverAnswers_givesUpAndSaysSo() throws IOException {
+        try (ServerSocket silentDevice = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            httpClient = BlockClockConfig.httpClient("", Duration.ofMillis(200));
+            var client = new HttpBlockClockClient(httpClient, "http://127.0.0.1:" + silentDevice.getLocalPort());
+
+            assertTimeoutPreemptively(Duration.ofSeconds(5), () ->
+                assertThatThrownBy(() -> client.execute(new GetStatus()))
+                    .isInstanceOf(BlockClockException.class)
+                    .hasMessageContaining("Could not reach the BlockClock"));
+        }
     }
 
     @Test

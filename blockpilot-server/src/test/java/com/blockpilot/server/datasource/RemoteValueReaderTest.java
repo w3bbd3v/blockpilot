@@ -1,5 +1,6 @@
 package com.blockpilot.server.datasource;
 
+import com.blockpilot.server.http.OutboundHttp;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -93,7 +94,7 @@ class RemoteValueReaderTest {
         try (ServerSocket silentServer = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
             String url = "http://127.0.0.1:" + silentServer.getLocalPort();
             RemoteValueReader impatientReader =
-                new RemoteValueReader(DataSourceConfig.restClient(Duration.ofMillis(200)), new ObjectMapper());
+                new RemoteValueReader(OutboundHttp.restClient(Duration.ofMillis(200)), new ObjectMapper());
 
             assertTimeoutPreemptively(Duration.ofSeconds(5), () ->
                 assertThatThrownBy(() -> impatientReader.read(source(url, "c")))
