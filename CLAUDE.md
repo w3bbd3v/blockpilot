@@ -14,26 +14,42 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Run server tests
 ./gradlew :blockpilot-server:test
 
-# Run a single test class
+# Run client tests
+./gradlew :blockpilot-client:test
+
+# Run the client dev server (needs the server running)
+cd blockpilot-client && npm run dev
+
+# Run a single server test class
 ./gradlew :blockpilot-server:test --tests "com.blockpilot.server.BlockpilotServerApplicationTests"
 ```
 
 ## Architecture
 
-BlockPilot is a control plane for the BLOCKCLOCK mini (a Bitcoin-focused E-Ink display). It exposes the full BLOCKCLOCK HTTP API through a UI and adds scheduling automation.
+BlockPilot is a control plane for the BLOCKCLOCK mini (a Bitcoin-focused E-Ink display). It puts the BLOCKCLOCK HTTP API behind a UI and shows live values from third-party data sources. Scheduling and saved commands are planned, not built.
 
 Multi-module Gradle project (Java 25, Spring Boot 4):
 
-- **`blockpilot-server`** — Spring Boot backend. Will contain the BLOCKCLOCK API client, scheduling engine, and REST API. Currently stubbed out.
-- **`blockpilot-client`** _(planned)_ — Frontend UI.
+- **`blockpilot-server`** — Spring Boot backend: the BLOCKCLOCK API client, data sources, and the REST API. Data sources are kept in memory, so they are lost on a restart.
+- **`blockpilot-client`** — Vue 3 + TypeScript UI built with Vite. The dev server proxies `/api` to the server on port 8080.
 
 Common Gradle config (Java toolchain, JUnit platform, repositories) lives in the root `build.gradle` and applies to all subprojects. Module-specific dependencies go in each module's own `build.gradle`.
 
+The device's address and password live in `blockpilot-server/blockclock.properties`, which Git ignores (see `blockclock.example.properties`). Never commit them or put them in `application.properties`.
+
 ### Core domain concept
 
-A **command** is a named, reusable sequence of one or more BLOCKCLOCK API calls fired together as a single logical action. Commands can be triggered on-demand or run on a cron/interval schedule. Third-party HTTP data sources can be fetched and formatted before being pushed to the device.
+A **command** is a named, reusable sequence of one or more BLOCKCLOCK API calls fired together as a single logical action. Naming, saving and scheduling commands isn't built yet; today each UI action runs its calls straight away. Third-party HTTP data sources can be fetched and formatted before being pushed to the device.
 
 In code, each BLOCKCLOCK API call is a `BlockClockCommand` record in `com.blockpilot.server.blockclock` (e.g. `ShowText`, `SetColor`, `Reboot`): it knows its path, which `RateLimit` it counts against, and how to read the reply. `BlockClockClient` has one method, `execute(command)`. Several calls that belong together go in a `CommandSequence`; run any `BlockClockAction` with `action.runOn(client)`. To support a new device endpoint, add a command record — not a client method. Callers get `RateLimitedBlockClockClient` (a proxy in front of `HttpBlockClockClient`): after the device reports a wait, it refuses commands under the same `RateLimit` until the wait is over.
+
+### Client
+
+- `App.vue` lays out the tabs, with Now Showing above all of them. Each card is a panel in `src/components`; every tab stays mounted and is only hidden.
+- `src/api` holds the REST calls. Panels run them through `useStatusAction`, or `useDisplayAction` when they change the display, so Now Showing is read again afterwards.
+- The clock's limits (cells, label lengths, images) come from `GET /api/capabilities`. Use `useCapabilities()` instead of copying a limit into the client.
+- Rules about how the clock draws things are plain functions (`nowShowing.ts`, `tinyText.ts`, `displayCells.ts`), tested without mounting the app.
+- Colors are CSS variables in `style.css`, with a value for both the dark and the light theme.
 
 ## Style
 
@@ -41,7 +57,13 @@ Follow Clean Code practices. Only comment complex code — no obvious or redunda
 
 ### Package structure
 
-`com.blockpilot.server` — root package for the server module.
+`com.blockpilot.server` — root package for the server module. Inside it, one package per feature:
+
+- `blockclock` — talking to the device: commands, value objects that validate on creation, and the client
+- `display`, `admin` — REST endpoints that run BLOCKCLOCK commands
+- `datasource` — third-party data sources: fetching, formatting and showing a value
+- `firmware` — the check for newer firmware
+- `capabilities` — the device's limits, served to the client
 
 ### BlockClock references
 
@@ -54,7 +76,7 @@ Verified against a BLOCKCLOCK mini on firmware 1.2.3; not all of this is in the 
 
 - **Auth:** HTTP Digest with an empty username and the device password (`curl --digest -u :PASSWORD`).
 - **Rate limit:** display updates (`/api/show/*`, `/api/pick/*`) are limited to one per minute; `/api/lights`, `/api/image/*` and `/api/ou_text/*` are not. Over the limit the device returns 429 with the wait only in the body (`{"error": "Please wait 53.4 seconds"}`) — there is no `Retry-After` header.
-- **Paths are shown literally:** the device decodes nothing, so `%20` or `+` appear as characters. Text must be sent unencoded, with raw spaces in the request path (see `HttpBlockClockClient` and `BlockClockText`).
+- **Paths are shown literally:** the device decodes nothing, so `%20` or `+` appear as characters. Text must be sent unencoded, with raw spaces in the request path (see `HttpBlockClockClient` and `UrlSafeText`).
 - **Picking tags:** a failed `/api/pick/<tag>` (404) still counts against the rate limit and leaves `-------` on the display until another tag is picked. Only pick tags listed by `/api/status`.
 - **No uploaded values:** `/api/set` and `/api/set/raw` return 404.
 - **Undocumented images:** besides the eight in the docs, `comma` and `dot` work with `/api/image/{0..6}/{name}` (found with `scripts/find-blockclock-images.sh`).

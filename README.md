@@ -5,41 +5,46 @@
   </picture>
 </h1>
 
-BlockPilot is a control plane for the [BLOCKCLOCK mini](https://blockclockmini.com/) — a Bitcoin-focused E-Ink display device. It exposes the full BLOCKCLOCK API through a clean UI and adds automation on top: schedule commands to run on a cron or custom time interval, so your clock always shows exactly what you want, when you want it.
+BlockPilot is a control plane for the [BLOCKCLOCK mini](https://blockclockmini.com/) — a Bitcoin-focused E-Ink display device. It puts the BLOCKCLOCK API behind a clean UI and adds live data from any JSON API, so your clock shows exactly what you want. Scheduling, to have it change by itself, is planned.
 
 ## What it does
 
 The BLOCKCLOCK mini is a LAN-connected device with an HTTP API. BlockPilot acts as a controller that sits between you and the device, providing:
 
 - **On-demand control** — issue any BLOCKCLOCK command from a web UI without crafting raw HTTP requests
-- **Scheduled automation** — configure commands to run automatically on a cron schedule or custom interval
-- **Full API coverage** — supports all BLOCKCLOCK mini API categories:
-  - Display: show numbers, text, and images
+- **Live view** — see what the clock is showing right now, drawn like the real thing and kept up to date
+- **Broad API coverage** — controls for each BLOCKCLOCK mini API category:
+  - Display: show text, prices, and images
   - Lighting: set LED colours, flash effects, off
   - Data selection: pick and cycle through data tags (BTC price, block height, etc.)
   - Actions: pause updates, set update rate, reboot, power down
   - Status: query current device state
-- **Third-party data sources** — fetch live data from external APIs (stock prices, exchange rates, custom feeds) and push it straight to the display. Any data you can get from an HTTP endpoint can be formatted and shown on the clock.
+- **Third-party data sources** — fetch live data from external APIs (stock prices, exchange rates, custom feeds) and push it straight to the display. Any single value in a JSON response can be formatted and shown on the clock.
+
+### Planned
+
+- **Saved commands** — name a sequence of actions, such as lights then text, and run it with one click
+- **Scheduled automation** — run commands automatically on a cron schedule or custom interval
+- **Saved data sources** — data sources are kept in memory for now, so they are lost when the server restarts
 
 ### Example: custom stock ticker
 
-BlockPilot fetches the current price of the `MOCK` stock from a third-party market data API, then pushes it to the BLOCKCLOCK as a two-call sequence:
+BlockPilot fetches the current price of the `MOCK` stock from a third-party market data API, then shows it on the BLOCKCLOCK:
 
 ```
-GET http://<blockclock-ip>/api/lights/00FF00
 GET http://<blockclock-ip>/api/show/text/_$157.05?pair=MOCK/USD
 ```
 
-The first call turns the lights green. The second shows the price with `MOCK` over `USD` in the leftmost cell. The device draws the pair label over the first character of the text, so BlockPilot sends a throwaway `_` there. The price goes as text rather than through `/api/show/number`, which drops the decimals (`157.05` would show as `157`). The `.` shares a cell with the digit before it, so `$157.05` fits in the 6 cells left beside the label.
+This shows the price with `MOCK` over `USD` in the leftmost cell. The device draws the pair label over the first character of the text, so BlockPilot sends a throwaway `_` there. The price goes as text rather than through `/api/show/number`, which drops the decimals (`157.05` would show as `157`). The `.` shares a cell with the digit before it, so `$157.05` fits in the 6 cells left beside the label.
 
-This illustrates a core BlockPilot concept: a **command** is a named, reusable sequence of one or more BlockClock API calls that are fired together as a single logical action. The whole flow — fetch price, format, push sequence — can be triggered on demand from the UI or run automatically on a schedule.
+The whole flow — fetch the price, format it, send it — runs when you click **Display** in the UI.
 
 ## Architecture
 
-| Module              | Description                                                              |
-|---------------------|--------------------------------------------------------------------------|
-| `blockpilot-server` | Spring Boot backend — BLOCKCLOCK API client, scheduling engine, REST API |
-| `blockpilot-client` | Vue 3 + TypeScript frontend — on-demand control and schedule management  |
+| Module              | Description                                                            |
+|---------------------|------------------------------------------------------------------------|
+| `blockpilot-server` | Spring Boot backend — BLOCKCLOCK API client, data sources, REST API    |
+| `blockpilot-client` | Vue 3 + TypeScript frontend — live view, on-demand control, and admin  |
 
 ## Requirements
 
@@ -85,8 +90,9 @@ Build all modules:
 ./gradlew build
 ```
 
-Run server unit tests:
+Run the server and client unit tests:
 
 ```bash
 ./gradlew :blockpilot-server:test
+./gradlew :blockpilot-client:test
 ```
